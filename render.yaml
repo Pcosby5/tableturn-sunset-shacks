@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: tableturn-api-staging
+    runtime: docker
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/v1/health

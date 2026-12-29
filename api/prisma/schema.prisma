@@ -1,0 +1,69 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  CAPTAIN
+  CASHIER
+  STATION
+  VIEWER
+}
+
+enum StationType {
+  BAR
+  KITCHEN
+  TANDOOR
+  PIZZA
+  BEACH
+}
+
+model Company {
+  id      String   @id @default(uuid())
+  code    String   @unique
+  name    String
+  outlets Outlet[]
+  staff   Staff[]
+}
+
+model Outlet {
+  id        String    @id @default(uuid())
+  companyId String
+  name      String
+  company   Company   @relation(fields: [companyId], references: [id])
+  stations  Station[]
+  staff     Staff[]
+
+  @@unique([companyId, name])
+  @@unique([id, companyId])
+}
+
+model Station {
+  id       String      @id @default(uuid())
+  outletId String
+  type     StationType
+  outlet   Outlet      @relation(fields: [outletId], references: [id])
+
+  @@unique([outletId, type])
+}
+
+model Staff {
+  id        String  @id @default(uuid())
+  companyId String
+  outletId  String?
+  code      String
+  role      Role
+  pinHash   String
+  active    Boolean @default(true)
+  company   Company @relation(fields: [companyId], references: [id])
+  // Both columns must match, so staff can't point at another company's outlet
+  outlet    Outlet? @relation(fields: [outletId, companyId], references: [id, companyId])
+
+  @@unique([companyId, code])
+}

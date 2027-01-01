@@ -1,3 +1,6 @@
+# Client files: never commit the menu, staff list or BRD
+*.xlsx
+*.pdf
 node_modules/
 dist/
 .env

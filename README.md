@@ -1,4 +1,3 @@
-
 # TableTurn: tab, ordering and kitchen system
 
 TableTurn is a web application for beach shack restaurants. Captains take orders on their phones, each item reaches the right station at once, and everything stays on the guest's tab until it is paid. It is Phase 1 (Release 1.0) of a LogicVeda web development internship project, built for the client Sunset Shacks LLP, Goa.
@@ -21,11 +20,11 @@ Orders are written on paper and copied to a running bill. Items go missing, happ
 - Load the client's menu file, with a row-by-row report
 - Close each day per outlet, with a group view
 
-Not included: hotel room charging, liquor stock and excise register, online table booking.
+Not included: hotel room charging, liquor stock and excise register, online table booking, sunbed QR ordering (deferred by the client) and the beach party entry (left out of this release).
 
 ## Business rules
 
-- Prices exclude tax. Totals are calculated on the server only.
+- Prices exclude tax. Totals are calculated on the server only. Money is stored in paise.
 - A drink gets its price when it is added to the tab. Happy hour runs from 4.00 to 6.59 pm India time.
 - A bar item with no happy-hour price is charged 70% of normal, rounded to Rs 10.
 - Tax: food 5%, bar 18%, beach rentals 18%.
@@ -37,13 +36,13 @@ Decisions and assumptions are recorded in [docs/decision-log.md](docs/decision-l
 
 ## Technology
 
-| Part                           | Tools                           |
-| ------------------------------ | ------------------------------- |
-| Web                            | React 18, TypeScript, Vite      |
-| API                            | Node.js 22, TypeScript, Express |
-| Database                       | PostgreSQL, Prisma 6            |
-| Planned: jobs and live updates | Redis, BullMQ, Socket.io        |
-| Delivery                       | Docker, GitHub Actions, Render  |
+| Part | Tools |
+|---|---|
+| Web | React 18, TypeScript, Vite |
+| API | Node.js 22, TypeScript, Express |
+| Database | PostgreSQL, Prisma 6 |
+| Planned: jobs and live updates | Redis, BullMQ, Socket.io |
+| Delivery | Docker, GitHub Actions, Render |
 
 ## Project structure
 
@@ -79,100 +78,134 @@ Web, in a second terminal:
 
     cd web
     npm ci
-    npm run dev
+    npm run dev               # http://localhost:5173
 
-| Variable     | Purpose                                     |
-| ------------ | ------------------------------------------- |
-| PORT         | API port                                    |
-| DATABASE_URL | Postgres connection (local port 5433)       |
-| REDIS_URL    | Redis connection (for later features)       |
-| JWT_SECRET   | Signs login tokens; use a long random value |
-| SEED_PIN     | PIN for the test staff accounts             |
+| Variable | Purpose |
+|---|---|
+| PORT | API port |
+| DATABASE_URL | Postgres connection (local port 5433) |
+| REDIS_URL | Redis connection (for background jobs) |
+| JWT_SECRET | Signs login tokens; use a long random value |
+| SEED_PIN | PIN for the test staff accounts |
 
 Never commit `.env`.
 
+## Staging
+
+- API: https://tableturn-api-staging.onrender.com
+- Web: Render static site that rewrites `/api/*` to the API
+- Database: Neon (the Render free database allowance was already used)
+- Redis: Render Key Value instance; add its internal URL to the API service as `REDIS_URL`
+- After a merge with new migrations, run `npx prisma migrate deploy` with the Neon `DATABASE_URL`
+- Set a new `SEED_PIN` in the API service environment before you run the seed (do not use a PIN written in chat)
+
 ## API
 
-| Method and path                         | Purpose                      | Status  |
-| --------------------------------------- | ---------------------------- | ------- |
-| GET /api/v1/health                      | Health check                 | Built   |
-| POST /api/v1/auth/login                 | Staff sign in                | Built   |
-| GET /api/v1/outlets/{id}                | One outlet with its stations | Built   |
-| GET /api/v1/outlets/{id}/menu           | Menu on sale now             | Planned |
-| POST /api/v1/orders                     | Place an order               | Planned |
-| GET /api/v1/orders/{id}                 | Order with lines and total   | Planned |
-| POST /api/v1/orders/{id}/status         | Move an order on             | Planned |
-| GET /api/v1/kitchen/tickets?station=    | Open tickets                 | Planned |
-| POST /api/v1/kitchen/tickets/{id}/ready | Mark ready                   | Planned |
-| POST /api/v1/imports/menu               | Load the menu file           | Planned |
-| GET /api/v1/reports/day?outletId=&date= | Day summary                  | Planned |
+The addresses in the programme brief are fixed and tested automatically; do not rename them.
+
+| Method and path | Purpose | Status |
+|---|---|---|
+| GET /api/v1/health | Health check | Built |
+| POST /api/v1/auth/login | Staff sign in | Built |
+| GET /api/v1/outlets/{id} | One outlet with its stations | Built |
+| GET /api/v1/floor | Places and drinks for the captain | Built |
+| GET /api/v1/outlets/{id}/menu | Menu on sale now | Planned |
+| POST /api/v1/orders | Place an order | Basic: captain orders |
+| GET /api/v1/orders/{id} | Order with lines and total | Basic |
+| POST /api/v1/orders/{id}/status | Move an order on | Planned |
+| GET /api/v1/kitchen/tickets?station= | Open tickets | Bar only |
+| POST /api/v1/kitchen/tickets/{id}/ready | Mark ready | Planned |
+| POST /api/v1/imports/menu | Start the menu load; returns 202 with an import id | Written, not yet committed |
+| GET /api/v1/imports/{id} | Import status and row report | Written, not yet committed |
+| GET /api/v1/reports/day?outletId=&date= | Day summary | Planned |
+
+Load the menu file as an Admin (send the client file as the request body; never commit it):
+
+    curl -X POST localhost:3000/api/v1/imports/menu \
+      -H "Authorization: Bearer <admin token>" \
+      -H "content-type: application/octet-stream" \
+      --data-binary @SUNSET_MENU_SEASON_26-27.xlsx
+
+The reply is `202` with the import id. A worker inside the API process loads the file. Poll the job; status goes QUEUED, PROCESSING, then COMPLETED (or FAILED with an error):
+
+    curl localhost:3000/api/v1/imports/<import id> \
+      -H "Authorization: Bearer <admin token>"
+
+When COMPLETED, the job holds the row report: each row is LOADED, CORRECTED or LEFT_OUT, with the reason. Loading the same file again updates by item code and adds nothing. If Redis is down, POST returns 503 and the job is marked FAILED.
 
 Sign in with the seeded captain:
 
-    curl -X POST localhost:3000/api/v1/auth/login 
-      -H 'content-type: application/json' 
+    curl -X POST localhost:3000/api/v1/auth/login \
+      -H 'content-type: application/json' \
       -d '{"company":"sunset","code":"TEST-CAPTAIN","pin":"YOUR_SEED_PIN"}'
 
 Send the token as `Authorization: Bearer <token>`. A record belonging to another company returns 404.
 
 ## Roles
 
-| Role    | Can do                                        |
-| ------- | --------------------------------------------- |
-| Admin   | Manage outlets, menu and prices; read reports |
-| Manager | Void items, close the day, read reports       |
-| Captain | Open tabs and order                           |
-| Cashier | Take payments                                 |
-| Station | Mark tickets ready                            |
-| Viewer  | Read reports                                  |
+| Role | Can do |
+|---|---|
+| Admin | Manage outlets, menu and prices; read reports |
+| Manager | Void items, close the day, read reports |
+| Captain | Open tabs and order |
+| Cashier | Take payments |
+| Station | Mark tickets ready |
+| Viewer | Read reports |
 
 ## Tests
 
     cd api
     npm run typecheck
-    npm test                  # needs the database running
+    npm test                  # needs the database and Redis running
 
 ## How we work
 
-1. Branch from `main`, for example `task/menu-loading`.
+1. Branch from `main`, for example `task/menu-import`.
 2. Make small commits from your own GitHub account.
 3. Open a pull request. Checks must pass and a teammate reviews it.
-4. Merge. Never commit passwords, keys or client files.
+4. Merge. Never commit passwords, keys or client files. This repository is public.
+5. Add a test with each feature, and log every client decision or assumption.
 
 ## Roadmap to release
 
 ### Week 1: understand and set up (20 to 26 Dec 2026)
 
-- [X] Read the requirements and send client questions
-- [X] Get design approval for the first slice
-- [X] Repository, Docker, CI and staging health check
+- [x] Read the requirements and send client questions
+- [x] Get design approval for the first slice
+- [x] Repository, Docker, CI and staging health check
 
 ### First slice (approved)
 
-- [X] Company, outlet, station and staff models
-- [X] Staff login, role permissions and company separation
-- [X] Connect a database to staging and run migrations
-- [X] Open a tab and add a drink
-- [X] Show the drink on the bar screen
-- [X] Client confirms the next step (nothing further is built before this)
+- [x] Company, outlet, station and staff models
+- [x] Staff login, role permissions and company separation
+- [x] Connect a database to staging and run migrations
+- [x] Open a tab and add a drink
+- [x] Show the drink on the bar screen
+- [x] Client tested it and approved menu loading, then orders and tabs
 
 ### Week 2: ordering and menu (27 Dec to 2 Jan 2027)
 
-- [ ] Submit the change request with impact, effort and risk
-- [ ] Load the menu and staff list; loading twice creates no duplicates
-- [ ] Prices per outlet and happy-hour pricing
-- [ ] Orders with totals calculated on the server
+- [x] Answer the change requests with impact, effort and risk
+- [ ] Load the menu file; loading twice creates no duplicates (written, to be reviewed, tested and committed)
+- [ ] Run the load as a BullMQ background job (done, to be reviewed, tested and committed)
+- [ ] Load the staff list and report every row (required for acceptance; sign-in and role answers still open)
+- [ ] Prices per outlet and happy-hour pricing (in the import, to be verified)
+- [ ] Orders with totals calculated on the server for all stations
+- [ ] Tell the client the menu is loaded so she can check names and prices
 
 ### Week 3: kitchen and stock (3 to 9 Jan)
 
 - [ ] Station screens updating within 2 seconds
 - [ ] Catch up after a dropped connection
+- [ ] Mark tickets ready and change order status
 - [ ] Sold-out and limits, safe for simultaneous orders
 - [ ] Move, join, split, part payment and voids
+- [ ] Flag tabs open more than six hours
 
 ### Week 4: summaries, testing and release (10 to 21 Jan)
 
 - [ ] Day close and group view
+- [ ] Phone layout, sign-out, stay signed in, limit failed logins
 - [ ] Client acceptance test (14 Jan) and fixes
 - [ ] Load test, security scan and one backup restore
 - [ ] Client walkthrough
@@ -180,7 +213,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 ### Submission (21 Jan 2027)
 
 - [ ] Tagged source and live address with a test login per role
-- [ ] Test table QR, if guest QR ordering is confirmed
+- [ ] Test table QR, if the mentor says it is still required
 - [ ] Menu load report, design document and release note
 - [ ] One-page staff guide, test and security results
 - [ ] Demo video (8 minutes at most), feedback video and report
@@ -188,7 +221,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 
 ## Open points
 
-- Whether guests order by table QR
+- Whether a test table QR is still required now that guest QR ordering is deferred
 - Permissions for waiters and beach staff, discount limits and staff sign-in details
 - How beach orders are shown, and when a business day ends
 - Who approves voids and closes the day where no manager is listed

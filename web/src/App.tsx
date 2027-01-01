@@ -1,8 +1,27 @@
 import { useEffect, useState } from "react";
+import "./App.css";
 
 type Session = { token: string; role: string };
 type Floor = { places: { id: string; label: string }[]; items: { id: string; name: string; unitPricePaise: number }[] };
 type Ticket = { id: string; item: string; quantity: number; place: string; at: string };
+type TabLine = {
+  id: string;
+  name: string;
+  quantity: number;
+  orderTime: string;
+  unitPricePaise: number;
+  happyHour: boolean;
+  totalPaise: number;
+};
+type OpenTab = {
+  place: { id: string; label: string };
+  lines: TabLine[];
+  subtotalPaise: number;
+  gstPaise: number;
+  totalPaise: number;
+};
+
+const rs = (paise: number) => `Rs ${(paise / 100).toFixed(2)}`;
 
 async function api<T>(path: string, token = "", body?: object): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
@@ -23,6 +42,7 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
       .then(onLogin).catch((e) => setError(e.message));
   return (
     <>
+      <p className="brand">TableTurn</p>
       <h1>Sign in</h1>
       <input value={code} onChange={(e) => setCode(e.target.value)} aria-label="Staff code" />
       <input value={pin} onChange={(e) => setPin(e.target.value)} type="password" placeholder="PIN" />
@@ -39,7 +59,19 @@ function Captain({ token }: { token: string }) {
   const [itemId, setItemId] = useState("");
   const [requestId, setRequestId] = useState("");
   const [message, setMessage] = useState("");
+  const [tab, setTab] = useState<OpenTab>();
+  const [tabError, setTabError] = useState("");
+
+  const loadTab = (place: string) =>
+    api<OpenTab>(`/tabs/open?placeId=${encodeURIComponent(place)}`, token)
+      .then((t) => { setTab(t); setTabError(""); })
+      .catch((e) => { setTab(undefined); setTabError(e.message); });
+
   useEffect(() => { api<Floor>("/floor", token).then(setFloor).catch((e) => setMessage(e.message)); }, [token]);
+  useEffect(() => {
+    if (placeId) loadTab(placeId);
+    else { setTab(undefined); setTabError(""); }
+  }, [placeId, token]);
 
   const pick = (place: string, item: string) => {
     setPlaceId(place);
@@ -50,24 +82,77 @@ function Captain({ token }: { token: string }) {
   };
   const send = () =>
     api("/orders", token, { placeId, requestId, items: [{ menuItemId: itemId, quantity: 1 }] })
-      .then(() => { setItemId(""); setMessage("Sent to the bar"); })
+      .then(() => { setItemId(""); setMessage("Sent to the bar"); loadTab(placeId); })
       .catch((e) => setMessage(`NOT SENT: ${e.message}`));
 
   return (
     <>
-      <h1>Order</h1>
-      <div>{floor?.places.map((p) => (
-        <button key={p.id} aria-pressed={p.id === placeId} onClick={() => pick(p.id, itemId)}>
-          {p.id === placeId ? "✓ " : ""}{p.label}
-        </button>
-      ))}</div>
-      <div>{floor?.items.map((i) => (
-        <button key={i.id} aria-pressed={i.id === itemId} onClick={() => pick(placeId, i.id)}>
-          {i.id === itemId ? "✓ " : ""}{i.name} Rs {i.unitPricePaise / 100}
-        </button>
-      ))}</div>
-      <button disabled={!placeId || !itemId} onClick={send}>Send</button>
-      <p>{message}</p>
+      <header className="topbar">
+        <p className="brand">TableTurn</p>
+        <h1>Order</h1>
+      </header>
+      <section>
+        <h2 className="label">Table or sunbed</h2>
+        <div className="grid places">{floor?.places.map((p) => (
+          <button key={p.id} aria-pressed={p.id === placeId} onClick={() => pick(p.id, itemId)}>
+            {p.id === placeId ? "✓ " : ""}{p.label}
+          </button>
+        ))}</div>
+        <h2 className="label">Drink</h2>
+        <div className="list items">{floor?.items.map((i) => (
+          <button key={i.id} aria-pressed={i.id === itemId} onClick={() => pick(placeId, i.id)}>
+            <span>{i.id === itemId ? "✓ " : ""}{i.name}</span>
+            <span className="item-price">Rs {i.unitPricePaise / 100}</span>
+          </button>
+        ))}</div>
+      </section>
+      <button className="primary" disabled={!placeId || !itemId} onClick={send}>Send to bar</button>
+      {message && <p className={`message${message.startsWith("NOT SENT") ? " error" : ""}`}>{message}</p>}
+      {placeId && (
+        <section className="tab-card">
+          <header className="tab-head">
+            <div>
+              <p className="tab-kicker">Open tab</p>
+              <h2>{tab ? tab.place.label : "Loading…"}</h2>
+            </div>
+            {tab && (
+              <span className="tab-count">
+                {tab.lines.length} {tab.lines.length === 1 ? "item" : "items"}
+              </span>
+            )}
+          </header>
+          <div className="tab-body">
+            {tabError && <p className="error">Tab not loaded: {tabError}</p>}
+            {tab && tab.lines.length === 0 && <p className="empty">No items yet.</p>}
+            {tab && tab.lines.length > 0 && (
+              <ul className="tab-items">
+                {tab.lines.map((l) => (
+                  <li key={l.id} className="tab-line">
+                    <div>
+                      <p className="line-name">
+                        {l.name}
+                        {l.happyHour && <span className="hh">Happy hour</span>}
+                      </p>
+                      <p className="line-meta">
+                        {l.quantity} × {rs(l.unitPricePaise)} ·{" "}
+                        {new Date(l.orderTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <span className="line-total">{rs(l.totalPaise)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {tab && (
+              <dl className="totals">
+                <dt>Subtotal</dt><dd>{rs(tab.subtotalPaise)}</dd>
+                <dt>GST</dt><dd>{rs(tab.gstPaise)}</dd>
+                <dt className="grand">Total</dt><dd className="grand">{rs(tab.totalPaise)}</dd>
+              </dl>
+            )}
+          </div>
+        </section>
+      )}
     </>
   );
 }

@@ -17,3 +17,4 @@
 | 1 Jan 2027 | Menu import: blank price keeps the item off sale; bar item with "HH" or blank happy-hour price gets 70% of normal, rounded to Rs 10; food and beach have no happy hour | Assumption; design decision 26 Dec |
 | 1 Jan 2027 | Menu import: tax set by section (food 5%, bar 18%, beach 18%); the GST column in the file is not used | Client instruction 26 Dec |
 | 1 Jan 2027 | Menu import runs as a BullMQ background job inside the API process; POST returns 202 with an import id, and GET shows status and row report; staging needs a Render Key Value Redis and REDIS_URL | Design choice (BRD Annexure A.3) |
+| 1 Jan 2027 | Tab view totals use the price and tax saved on each order line; each line shows a happy-hour mark; moving, joining, splitting and payments come later | Design choice |

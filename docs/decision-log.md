@@ -1,5 +1,4 @@
 # Decision log
-
 | Date | Point | Status |
 |---|---|---|
 | 26 Dec 2026 | Design approved for first slice only | Client confirmed |
@@ -12,3 +11,4 @@
 | 1 Jan 2027 | Sunbed QR ordering moves to a later release, after captain ordering and billing are tested | Client decision |
 | 1 Jan 2027 | Party entry left out of this release | Client decision |
 | 1 Jan 2027 | If party entry is raised again: Rs 500, two drinks, unused drinks expire at checkout, tax 18% | Assumption |
+| 1 Jan 2027 | First slice accepted by client on staging (phone test); next step approved: load menu, then orders and tabs | Client confirmed |

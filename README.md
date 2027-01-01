@@ -151,10 +151,10 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 
 - [X] Company, outlet, station and staff models
 - [X] Staff login, role permissions and company separation
-- [ ] Connect a database to staging and run migrations
-- [ ] Open a tab and add a drink
-- [ ] Show the drink on the bar screen
-- [ ] Client confirms the next step (nothing further is built before this)
+- [X] Connect a database to staging and run migrations
+- [X] Open a tab and add a drink
+- [X] Show the drink on the bar screen
+- [X] Client confirms the next step (nothing further is built before this)
 
 ### Week 2: ordering and menu (27 Dec to 2 Jan 2027)
 

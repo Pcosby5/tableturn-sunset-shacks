@@ -39,6 +39,8 @@ model Outlet {
   company   Company   @relation(fields: [companyId], references: [id])
   stations  Station[]
   staff     Staff[]
+  places    Place[]
+  menuItems MenuItem[]
 
   @@unique([companyId, name])
   @@unique([id, companyId])
@@ -61,9 +63,69 @@ model Staff {
   role      Role
   pinHash   String
   active    Boolean @default(true)
+  orders    Order[]
   company   Company @relation(fields: [companyId], references: [id])
   // Both columns must match, so staff can't point at another company's outlet
   outlet    Outlet? @relation(fields: [outletId, companyId], references: [id, companyId])
 
   @@unique([companyId, code])
+}
+
+model Place {
+  id       String @id @default(uuid())
+  outletId String
+  label    String
+  outlet   Outlet @relation(fields: [outletId], references: [id])
+  tabs     Tab[]
+
+  @@unique([outletId, label])
+}
+
+model MenuItem {
+  id              String      @id @default(uuid())
+  outletId        String
+  name            String
+  station         StationType
+  pricePaise      Int
+  happyPricePaise Int?
+  taxPercent      Int
+  outlet          Outlet      @relation(fields: [outletId], references: [id])
+  lines           OrderLine[]
+
+  @@unique([outletId, name])
+}
+
+model Tab {
+  id          String   @id @default(uuid())
+  placeId     String
+  // Set while the tab is open; unique, so a place has only one open tab
+  openPlaceId String?  @unique
+  openedAt    DateTime @default(now())
+  place       Place    @relation(fields: [placeId], references: [id])
+  orders      Order[]
+}
+
+model Order {
+  id        String      @id @default(uuid())
+  tabId     String
+  staffId   String
+  requestId String
+  createdAt DateTime    @default(now())
+  tab       Tab         @relation(fields: [tabId], references: [id])
+  staff     Staff       @relation(fields: [staffId], references: [id])
+  lines     OrderLine[]
+
+  @@unique([staffId, requestId])
+}
+
+model OrderLine {
+  id             String   @id @default(uuid())
+  orderId        String
+  menuItemId     String
+  quantity       Int
+  unitPricePaise Int
+  taxPercent     Int
+  happyHour      Boolean
+  order          Order    @relation(fields: [orderId], references: [id])
+  menuItem       MenuItem @relation(fields: [menuItemId], references: [id])
 }

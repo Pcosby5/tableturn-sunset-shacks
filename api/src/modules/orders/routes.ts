@@ -10,7 +10,7 @@ const notFound = { error: "not found" };
 orderRoutes.get("/floor", requireAuth, requirePermission("tab:order"), async (_req, res) => {
   const outletId: string = res.locals.staff.outletId ?? "";
   const places = await db.place.findMany({ where: { outletId }, orderBy: { label: "asc" } });
-  const items = await db.menuItem.findMany({ where: { outletId }, orderBy: { name: "asc" } });
+  const items = await db.menuItem.findMany({ where: { outletId, onSale: true }, orderBy: { name: "asc" } });
   const now = new Date();
   res.json({ places, items: items.map((i) => ({ id: i.id, name: i.name, ...priceAt(i, now) })) });
 });
@@ -38,7 +38,7 @@ orderRoutes.post("/orders", requireAuth, requirePermission("tab:order"), async (
   const outletId: string = staff.outletId ?? "";
   const place = await db.place.findFirst({ where: { id: placeId, outletId } });
   const menu = await db.menuItem.findMany({
-    where: { outletId, id: { in: items.map((i: { menuItemId: string }) => i.menuItemId) } },
+    where: { outletId, onSale: true, id: { in: items.map((i: { menuItemId: string }) => i.menuItemId) } },
   });
   const now = new Date();
   const lines = [];

@@ -24,12 +24,26 @@ enum StationType {
   BEACH
 }
 
+enum ImportResult {
+  LOADED
+  CORRECTED
+  LEFT_OUT
+}
+
+enum ImportStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
 model Company {
-  id      String   @id @default(uuid())
-  code    String   @unique
+  id      String      @id @default(uuid())
+  code    String      @unique
   name    String
   outlets Outlet[]
   staff   Staff[]
+  imports ImportJob[]
 }
 
 model Outlet {
@@ -84,15 +98,21 @@ model Place {
 model MenuItem {
   id              String      @id @default(uuid())
   outletId        String
+  // Item code from the client's menu file; used to match rows on reload
+  code            String
   name            String
+  section         String
   station         StationType
   pricePaise      Int
   happyPricePaise Int?
   taxPercent      Int
+  // False when the menu file has no price: the item is loaded but not on sale
+  onSale          Boolean     @default(true)
   outlet          Outlet      @relation(fields: [outletId], references: [id])
   lines           OrderLine[]
 
   @@unique([outletId, name])
+  @@unique([outletId, code])
 }
 
 model Tab {
@@ -128,4 +148,29 @@ model OrderLine {
   happyHour      Boolean
   order          Order    @relation(fields: [orderId], references: [id])
   menuItem       MenuItem @relation(fields: [menuItemId], references: [id])
+}
+
+model ImportJob {
+  id             String      @id @default(uuid())
+  companyId      String
+  createdAt      DateTime    @default(now())
+  totalRows      Int
+  loadedCount    Int
+  correctedCount Int
+  leftOutCount   Int
+  status         ImportStatus @default(QUEUED)
+  finishedAt     DateTime?
+  error          String?
+  company        Company     @relation(fields: [companyId], references: [id])
+  rows           ImportRow[]
+}
+
+model ImportRow {
+  id        String       @id @default(uuid())
+  jobId     String
+  rowNumber Int
+  code      String
+  result    ImportResult
+  reason    String
+  job       ImportJob    @relation(fields: [jobId], references: [id])
 }

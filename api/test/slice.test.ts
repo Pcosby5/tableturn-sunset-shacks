@@ -35,7 +35,10 @@ test("a captain's drink reaches the bar screen once", async () => {
   const outlet = await db.outlet.create({ data: { companyId: company.id, name: "S" } });
   const place = await db.place.create({ data: { outletId: outlet.id, label: "Table 1" } });
   const item = await db.menuItem.create({
-    data: { outletId: outlet.id, name: "Beer", station: "BAR", pricePaise: 100, taxPercent: 18 },
+    data: {
+      outletId: outlet.id, code: "T-BEER", name: "Beer", section: "BAR", station: "BAR",
+      pricePaise: 100, taxPercent: 18,
+    },
   });
   const login = async (role: "CAPTAIN" | "STATION") => {
     await db.staff.create({

@@ -12,3 +12,8 @@
 | 1 Jan 2027 | Party entry left out of this release | Client decision |
 | 1 Jan 2027 | If party entry is raised again: Rs 500, two drinks, unused drinks expire at checkout, tax 18% | Assumption |
 | 1 Jan 2027 | First slice accepted by client on staging (phone test); next step approved: load menu, then orders and tabs | Client confirmed |
+| 1 Jan 2027 | Menu import: rows match by item code; repeated codes load once (128 rows, 123 codes, 5 duplicates) | Assumption; client question 32 |
+| 1 Jan 2027 | Menu import: ANJUM means Anjuna; item names and station names standardised; "Rs", "/-" and "+tax" removed from prices | Assumption; client question 32 |
+| 1 Jan 2027 | Menu import: blank price keeps the item off sale; bar item with "HH" or blank happy-hour price gets 70% of normal, rounded to Rs 10; food and beach have no happy hour | Assumption; design decision 26 Dec |
+| 1 Jan 2027 | Menu import: tax set by section (food 5%, bar 18%, beach 18%); the GST column in the file is not used | Client instruction 26 Dec |
+| 1 Jan 2027 | Menu import runs as a BullMQ background job inside the API process; POST returns 202 with an import id, and GET shows status and row report; staging needs a Render Key Value Redis and REDIS_URL | Design choice (BRD Annexure A.3) |

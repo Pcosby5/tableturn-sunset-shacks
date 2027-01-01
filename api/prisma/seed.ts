@@ -22,7 +22,7 @@ async function main() {
     update: {},
     create: { outletId: outlet.id, type: "BAR" },
   });
-  for (const role of ["CAPTAIN", "STATION", "MANAGER"] as const) {
+  for (const role of ["ADMIN", "CAPTAIN", "STATION", "MANAGER"] as const) {
     await db.staff.upsert({
       where: { companyId_code: { companyId: company.id, code: `TEST-${role}` } },
       update: {},
@@ -48,7 +48,8 @@ async function main() {
       where: { outletId_name: { outletId: outlet.id, name } },
       update: {},
       create: {
-        outletId: outlet.id, name, station: "BAR", pricePaise,
+        outletId: outlet.id, code: name.toUpperCase().replace(/\s+/g, "-"),
+        name, section: "BAR", station: "BAR", pricePaise,
         happyPricePaise: pricePaise * 0.7, taxPercent: 18,
       },
     });

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import "./App.css";
 
 type Session = { token: string; role: string };
 type Floor = { places: { id: string; label: string }[]; items: { id: string; name: string; unitPricePaise: number }[] };
@@ -41,6 +42,7 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
       .then(onLogin).catch((e) => setError(e.message));
   return (
     <>
+      <p className="brand">TableTurn</p>
       <h1>Sign in</h1>
       <input value={code} onChange={(e) => setCode(e.target.value)} aria-label="Staff code" />
       <input value={pin} onChange={(e) => setPin(e.target.value)} type="password" placeholder="PIN" />
@@ -85,49 +87,70 @@ function Captain({ token }: { token: string }) {
 
   return (
     <>
-      <h1>Order</h1>
-      <div>{floor?.places.map((p) => (
-        <button key={p.id} aria-pressed={p.id === placeId} onClick={() => pick(p.id, itemId)}>
-          {p.id === placeId ? "✓ " : ""}{p.label}
-        </button>
-      ))}</div>
-      <div>{floor?.items.map((i) => (
-        <button key={i.id} aria-pressed={i.id === itemId} onClick={() => pick(placeId, i.id)}>
-          {i.id === itemId ? "✓ " : ""}{i.name} Rs {i.unitPricePaise / 100}
-        </button>
-      ))}</div>
-      <button disabled={!placeId || !itemId} onClick={send}>Send</button>
-      <p>{message}</p>
+      <header className="topbar">
+        <p className="brand">TableTurn</p>
+        <h1>Order</h1>
+      </header>
+      <section>
+        <h2 className="label">Table or sunbed</h2>
+        <div className="grid places">{floor?.places.map((p) => (
+          <button key={p.id} aria-pressed={p.id === placeId} onClick={() => pick(p.id, itemId)}>
+            {p.id === placeId ? "✓ " : ""}{p.label}
+          </button>
+        ))}</div>
+        <h2 className="label">Drink</h2>
+        <div className="list items">{floor?.items.map((i) => (
+          <button key={i.id} aria-pressed={i.id === itemId} onClick={() => pick(placeId, i.id)}>
+            <span>{i.id === itemId ? "✓ " : ""}{i.name}</span>
+            <span className="item-price">Rs {i.unitPricePaise / 100}</span>
+          </button>
+        ))}</div>
+      </section>
+      <button className="primary" disabled={!placeId || !itemId} onClick={send}>Send to bar</button>
+      {message && <p className={`message${message.startsWith("NOT SENT") ? " error" : ""}`}>{message}</p>}
       {placeId && (
-        <section>
-          <h2>Tab{tab ? ` for ${tab.place.label}` : ""}</h2>
-          {tabError && <p>Tab not loaded: {tabError}</p>}
-          {tab && tab.lines.length === 0 && <p>No items yet.</p>}
-          {tab && tab.lines.length > 0 && (
-            <table>
-              <thead>
-                <tr><th>Item</th><th>Qty</th><th>Time</th><th>Unit price</th><th>Line total</th></tr>
-              </thead>
-              <tbody>
+        <section className="tab-card">
+          <header className="tab-head">
+            <div>
+              <p className="tab-kicker">Open tab</p>
+              <h2>{tab ? tab.place.label : "Loading…"}</h2>
+            </div>
+            {tab && (
+              <span className="tab-count">
+                {tab.lines.length} {tab.lines.length === 1 ? "item" : "items"}
+              </span>
+            )}
+          </header>
+          <div className="tab-body">
+            {tabError && <p className="error">Tab not loaded: {tabError}</p>}
+            {tab && tab.lines.length === 0 && <p className="empty">No items yet.</p>}
+            {tab && tab.lines.length > 0 && (
+              <ul className="tab-items">
                 {tab.lines.map((l) => (
-                  <tr key={l.id}>
-                    <td>{l.name}{l.happyHour && <span className="hh">Happy hour</span>}</td>
-                    <td>{l.quantity}</td>
-                    <td>{new Date(l.orderTime).toLocaleTimeString()}</td>
-                    <td>{rs(l.unitPricePaise)}</td>
-                    <td>{rs(l.totalPaise)}</td>
-                  </tr>
+                  <li key={l.id} className="tab-line">
+                    <div>
+                      <p className="line-name">
+                        {l.name}
+                        {l.happyHour && <span className="hh">Happy hour</span>}
+                      </p>
+                      <p className="line-meta">
+                        {l.quantity} × {rs(l.unitPricePaise)} ·{" "}
+                        {new Date(l.orderTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                      </p>
+                    </div>
+                    <span className="line-total">{rs(l.totalPaise)}</span>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          )}
-          {tab && (
-            <dl className="totals">
-              <dt>Subtotal</dt><dd>{rs(tab.subtotalPaise)}</dd>
-              <dt>GST</dt><dd>{rs(tab.gstPaise)}</dd>
-              <dt>Total</dt><dd>{rs(tab.totalPaise)}</dd>
-            </dl>
-          )}
+              </ul>
+            )}
+            {tab && (
+              <dl className="totals">
+                <dt>Subtotal</dt><dd>{rs(tab.subtotalPaise)}</dd>
+                <dt>GST</dt><dd>{rs(tab.gstPaise)}</dd>
+                <dt className="grand">Total</dt><dd className="grand">{rs(tab.totalPaise)}</dd>
+              </dl>
+            )}
+          </div>
         </section>
       )}
     </>

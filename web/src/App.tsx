@@ -3,6 +3,24 @@ import { useEffect, useState } from "react";
 type Session = { token: string; role: string };
 type Floor = { places: { id: string; label: string }[]; items: { id: string; name: string; unitPricePaise: number }[] };
 type Ticket = { id: string; item: string; quantity: number; place: string; at: string };
+type TabLine = {
+  id: string;
+  name: string;
+  quantity: number;
+  orderTime: string;
+  unitPricePaise: number;
+  happyHour: boolean;
+  totalPaise: number;
+};
+type OpenTab = {
+  place: { id: string; label: string };
+  lines: TabLine[];
+  subtotalPaise: number;
+  gstPaise: number;
+  totalPaise: number;
+};
+
+const rs = (paise: number) => `Rs ${(paise / 100).toFixed(2)}`;
 
 async function api<T>(path: string, token = "", body?: object): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
@@ -39,7 +57,19 @@ function Captain({ token }: { token: string }) {
   const [itemId, setItemId] = useState("");
   const [requestId, setRequestId] = useState("");
   const [message, setMessage] = useState("");
+  const [tab, setTab] = useState<OpenTab>();
+  const [tabError, setTabError] = useState("");
+
+  const loadTab = (place: string) =>
+    api<OpenTab>(`/tabs/open?placeId=${encodeURIComponent(place)}`, token)
+      .then((t) => { setTab(t); setTabError(""); })
+      .catch((e) => { setTab(undefined); setTabError(e.message); });
+
   useEffect(() => { api<Floor>("/floor", token).then(setFloor).catch((e) => setMessage(e.message)); }, [token]);
+  useEffect(() => {
+    if (placeId) loadTab(placeId);
+    else { setTab(undefined); setTabError(""); }
+  }, [placeId, token]);
 
   const pick = (place: string, item: string) => {
     setPlaceId(place);
@@ -50,7 +80,7 @@ function Captain({ token }: { token: string }) {
   };
   const send = () =>
     api("/orders", token, { placeId, requestId, items: [{ menuItemId: itemId, quantity: 1 }] })
-      .then(() => { setItemId(""); setMessage("Sent to the bar"); })
+      .then(() => { setItemId(""); setMessage("Sent to the bar"); loadTab(placeId); })
       .catch((e) => setMessage(`NOT SENT: ${e.message}`));
 
   return (
@@ -68,6 +98,38 @@ function Captain({ token }: { token: string }) {
       ))}</div>
       <button disabled={!placeId || !itemId} onClick={send}>Send</button>
       <p>{message}</p>
+      {placeId && (
+        <section>
+          <h2>Tab{tab ? ` for ${tab.place.label}` : ""}</h2>
+          {tabError && <p>Tab not loaded: {tabError}</p>}
+          {tab && tab.lines.length === 0 && <p>No items yet.</p>}
+          {tab && tab.lines.length > 0 && (
+            <table>
+              <thead>
+                <tr><th>Item</th><th>Qty</th><th>Time</th><th>Unit price</th><th>Line total</th></tr>
+              </thead>
+              <tbody>
+                {tab.lines.map((l) => (
+                  <tr key={l.id}>
+                    <td>{l.name}{l.happyHour && <span className="hh">Happy hour</span>}</td>
+                    <td>{l.quantity}</td>
+                    <td>{new Date(l.orderTime).toLocaleTimeString()}</td>
+                    <td>{rs(l.unitPricePaise)}</td>
+                    <td>{rs(l.totalPaise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {tab && (
+            <dl className="totals">
+              <dt>Subtotal</dt><dd>{rs(tab.subtotalPaise)}</dd>
+              <dt>GST</dt><dd>{rs(tab.gstPaise)}</dd>
+              <dt>Total</dt><dd>{rs(tab.totalPaise)}</dd>
+            </dl>
+          )}
+        </section>
+      )}
     </>
   );
 }

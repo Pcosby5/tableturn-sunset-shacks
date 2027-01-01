@@ -182,3 +182,34 @@
     border-right-color: var(--border);
   }
 }
+
+.hh {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  background: #ffe9a8;
+  color: #5a4200;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 4px 16px;
+  width: max-content;
+  margin-top: 12px;
+}
+
+.totals dt {
+  font-weight: normal;
+}
+
+.totals dd {
+  margin: 0;
+  text-align: right;
+}
+
+.totals dt:last-of-type,
+.totals dd:last-of-type {
+  font-weight: bold;
+}

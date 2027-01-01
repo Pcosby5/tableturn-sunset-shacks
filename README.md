@@ -110,13 +110,14 @@ The addresses in the programme brief are fixed and tested automatically; do not 
 | GET /api/v1/outlets/{id} | One outlet with its stations | Built |
 | GET /api/v1/floor | Places and drinks for the captain | Built |
 | GET /api/v1/outlets/{id}/menu | Menu on sale now | Planned |
-| POST /api/v1/orders | Place an order | Basic: captain orders |
-| GET /api/v1/orders/{id} | Order with lines and total | Basic |
+| POST /api/v1/orders | Place an order | Built: captain orders |
+| GET /api/v1/orders/{id} | Order with lines and total | Built |
+| GET /api/v1/tabs/open?placeId= | Open tab for a place, with lines and totals | Built |
 | POST /api/v1/orders/{id}/status | Move an order on | Planned |
 | GET /api/v1/kitchen/tickets?station= | Open tickets | Bar only |
 | POST /api/v1/kitchen/tickets/{id}/ready | Mark ready | Planned |
-| POST /api/v1/imports/menu | Start the menu load; returns 202 with an import id | Written, not yet committed |
-| GET /api/v1/imports/{id} | Import status and row report | Written, not yet committed |
+| POST /api/v1/imports/menu | Start the menu load; returns 202 with an import id | Built |
+| GET /api/v1/imports/{id} | Import status and row report | Built |
 | GET /api/v1/reports/day?outletId=&date= | Day summary | Planned |
 
 Load the menu file as an Admin (send the client file as the request body; never commit it):
@@ -186,11 +187,12 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 ### Week 2: ordering and menu (27 Dec to 2 Jan 2027)
 
 - [x] Answer the change requests with impact, effort and risk
-- [ ] Load the menu file; loading twice creates no duplicates (written, to be reviewed, tested and committed)
-- [ ] Run the load as a BullMQ background job (done, to be reviewed, tested and committed)
+- [x] Load the menu file; loading twice creates no duplicates
+- [x] Run the load as a BullMQ background job
 - [ ] Load the staff list and report every row (required for acceptance; sign-in and role answers still open)
 - [ ] Prices per outlet and happy-hour pricing (in the import, to be verified)
 - [ ] Orders with totals calculated on the server for all stations
+- [x] Tab view for a table or sunbed, with server totals (subtotal, GST and total)
 - [ ] Tell the client the menu is loaded so she can check names and prices
 
 ### Week 3: kitchen and stock (3 to 9 Jan)

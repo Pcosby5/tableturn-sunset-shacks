@@ -1,5 +1,6 @@
 import express from "express";
 import { authRoutes } from "./modules/auth/routes";
+import { orderRoutes } from "./modules/orders/routes";
 import { outletRoutes } from "./modules/outlets/routes";
 
 export const app = express();
@@ -10,3 +11,4 @@ app.get("/api/v1/health", (_req, res) => {
 });
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/outlets", outletRoutes);
+app.use("/api/v1", orderRoutes);

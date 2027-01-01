@@ -35,6 +35,24 @@ async function main() {
       },
     });
   }
+  for (const label of ["Table 4", "Sunbed 12"]) {
+    await db.place.upsert({
+      where: { outletId_label: { outletId: outlet.id, label } },
+      update: {},
+      create: { outletId: outlet.id, label },
+    });
+  }
+  // Made-up prices: never commit the client's menu
+  for (const [name, pricePaise] of [["Test Beer", 20000], ["Test Mojito", 30000]] as const) {
+    await db.menuItem.upsert({
+      where: { outletId_name: { outletId: outlet.id, name } },
+      update: {},
+      create: {
+        outletId: outlet.id, name, station: "BAR", pricePaise,
+        happyPricePaise: pricePaise * 0.7, taxPercent: 18,
+      },
+    });
+  }
   console.log(`Seeded. Baga outlet id: ${outlet.id}`);
 }
 

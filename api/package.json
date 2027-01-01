@@ -6,17 +6,23 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "tsc",
+    "build": "prisma generate && tsc",
     "start": "node dist/server.js",
-    "typecheck": "tsc --noEmit",
-    "test": "tsx --test test/health.test.ts"
+    "typecheck": "prisma generate && tsc --noEmit",
+    "test": "tsx --test test/*.test.ts",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "express": "^5.3.0"
+    "@prisma/client": "^6.19.3",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3"
   },
   "devDependencies": {
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^22.20.8",
+    "prisma": "^6.19.3",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"
   }

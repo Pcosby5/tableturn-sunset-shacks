@@ -101,6 +101,7 @@ function Captain({ token }: { token: string }) {
   const [tabError, setTabError] = useState("");
   const [destinationId, setDestinationId] = useState("");
   const [moving, setMoving] = useState(false);
+  const [confirmJoin, setConfirmJoin] = useState<{ id: string; label: string } | null>(null);
 
   const loadTab = (place: string) =>
     api<OpenTab>(`/tabs/open?placeId=${encodeURIComponent(place)}`, token)
@@ -112,6 +113,14 @@ function Captain({ token }: { token: string }) {
     if (placeId) loadTab(placeId);
     else { setTab(undefined); setTabError(""); }
   }, [placeId, token]);
+  useEffect(() => {
+    if (!confirmJoin) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !moving) setConfirmJoin(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmJoin, moving]);
 
   const pickPlace = (place: string) => {
     setPlaceId(place);
@@ -164,23 +173,32 @@ function Captain({ token }: { token: string }) {
       })
       .catch((e) => setMessage(`NOT SENT: ${e.message}`));
 
-  const moveOrJoin = (mode: "move" | "join") => {
-    const dest = floor?.places.find((p) => p.id === destinationId);
-    if (!dest) return;
-    if (mode === "join" && !window.confirm(
-      `Join this tab with the open tab at ${dest.label}? All items move to ${dest.label}.`,
-    )) return;
+  const runMoveOrJoin = (mode: "move" | "join", dest: { id: string; label: string }) => {
     setMoving(true);
-    api(`/tabs/${mode}`, token, { fromPlaceId: placeId, toPlaceId: destinationId })
+    api(`/tabs/${mode}`, token, { fromPlaceId: placeId, toPlaceId: dest.id })
       .then(() => {
-        setPlaceId(destinationId);
+        setPlaceId(dest.id);
         setDestinationId("");
         setCart([]);
         setRequestId(newRequestId());
+        setConfirmJoin(null);
         setMessage(mode === "join" ? `Joined with the tab at ${dest.label}` : `Moved tab to ${dest.label}`);
       })
-      .catch((e) => setMessage(`NOT DONE: ${e.message}`))
+      .catch((e) => {
+        setConfirmJoin(null);
+        setMessage(`NOT DONE: ${e.message}`);
+      })
       .finally(() => setMoving(false));
+  };
+
+  const chooseAction = (mode: "move" | "join") => {
+    const dest = floor?.places.find((p) => p.id === destinationId);
+    if (!dest) return;
+    if (mode === "join") {
+      setConfirmJoin(dest);
+      return;
+    }
+    runMoveOrJoin("move", dest);
   };
 
   return (
@@ -291,16 +309,60 @@ function Captain({ token }: { token: string }) {
                 ))}
               </select>
               <div className="action-row">
-                <button type="button" disabled={!destinationId || moving} onClick={() => moveOrJoin("move")}>
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!destinationId || moving}
+                  onClick={() => chooseAction("move")}
+                >
                   Move tab
                 </button>
-                <button type="button" className="primary" disabled={!destinationId || moving} onClick={() => moveOrJoin("join")}>
-                  Join with open tab
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!destinationId || moving}
+                  onClick={() => chooseAction("join")}
+                >
+                  Join open tab
                 </button>
               </div>
             </div>
           )}
         </section>
+      )}
+      {confirmJoin && tab && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !moving) setConfirmJoin(null);
+          }}
+        >
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="join-title">
+            <h2 className="modal-title" id="join-title">Join tabs?</h2>
+            <p>
+              All items from <strong>{tab.place.label}</strong> will move to the open tab at{" "}
+              <strong>{confirmJoin.label}</strong>. Order times, prices and tax stay the same.
+            </p>
+            <p className="modal-note">The tab at {tab.place.label} will close and keep its history.</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={moving}
+                onClick={() => setConfirmJoin(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={moving}
+                onClick={() => runMoveOrJoin("join", confirmJoin)}
+              >
+                {moving ? "Joining…" : "Join tabs"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

@@ -180,3 +180,41 @@ button.menu-item {
 }
 .ticket-top { display: flex; gap: .4rem; align-items: baseline; }
 .ticket-qty { font-weight: 700; color: #b44a0d; white-space: nowrap; }
+
+/* move/join design */
+.tab-actions .label { margin-top: 0; }
+.tab-actions select:focus { border-color: #e8651a; outline: 2px solid #e8651a33; }
+.action-row button {
+  white-space: nowrap;
+  font-size: .92rem;
+  padding: 0 .4rem;
+  min-height: 2.8rem;
+  font-weight: 600;
+}
+.action-row button.secondary { background: #fff; border-color: #d9e1e8; color: #17324d; }
+.action-row button.primary { font-weight: 700; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: #17324d99;
+  backdrop-filter: blur(2px);
+}
+.modal {
+  width: 100%;
+  max-width: 22rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border-radius: .9rem;
+  background: #fff;
+  box-shadow: 0 18px 50px #17324d59;
+}
+.modal-title { margin: 0 0 .5rem; font-size: 1.15rem; color: #17324d; }
+.modal p { margin: 0 0 .5rem; font-size: .92rem; line-height: 1.45; color: #374e63; }
+.modal .modal-note { margin-bottom: 1rem; font-size: .82rem; color: #5c7186; }
+.modal-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.modal-actions button { margin-bottom: 0; }
+.modal-actions button.secondary { background: #fff; border-color: #d9e1e8; color: #17324d; font-weight: 600; }

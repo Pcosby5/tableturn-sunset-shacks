@@ -37,6 +37,11 @@ enum ImportStatus {
   FAILED
 }
 
+enum TabAction {
+  MOVE
+  JOIN
+}
+
 model Company {
   id      String      @id @default(uuid())
   code    String      @unique
@@ -82,6 +87,7 @@ model Staff {
   station   Station? @relation(fields: [stationId], references: [id])
   active    Boolean  @default(true)
   orders    Order[]
+  tabLogs   TabLog[]
   company   Company  @relation(fields: [companyId], references: [id])
   // Both columns must match, so staff can't point at another company's outlet
   outlet    Outlet?  @relation(fields: [outletId, companyId], references: [id, companyId])
@@ -96,6 +102,8 @@ model Place {
   label    String
   outlet   Outlet @relation(fields: [outletId], references: [id])
   tabs     Tab[]
+  logsFrom TabLog[] @relation("TabLogFrom")
+  logsTo   TabLog[] @relation("TabLogTo")
 
   @@unique([outletId, label])
 }
@@ -128,6 +136,7 @@ model Tab {
   openedAt    DateTime @default(now())
   place       Place    @relation(fields: [placeId], references: [id])
   orders      Order[]
+  logs        TabLog[]
 }
 
 model Order {
@@ -180,4 +189,21 @@ model ImportRow {
   result    ImportResult
   reason    String
   job       ImportJob    @relation(fields: [jobId], references: [id])
+}
+
+// Who moved or joined a tab, between which places, and when
+model TabLog {
+  id          String    @id @default(uuid())
+  tabId       String
+  action      TabAction
+  staffId     String
+  fromPlaceId String
+  toPlaceId   String
+  createdAt   DateTime  @default(now())
+  tab         Tab       @relation(fields: [tabId], references: [id])
+  staff       Staff     @relation(fields: [staffId], references: [id])
+  fromPlace   Place     @relation("TabLogFrom", fields: [fromPlaceId], references: [id])
+  toPlace     Place     @relation("TabLogTo", fields: [toPlaceId], references: [id])
+
+  @@index([tabId])
 }

@@ -114,6 +114,8 @@ The addresses in the programme brief are fixed and tested automatically; do not 
 | POST /api/v1/orders | Place an order with one or more items; each line goes to its station | Built: captain orders |
 | GET /api/v1/orders/{id} | Order with lines and total | Built |
 | GET /api/v1/tabs/open?placeId= | Open tab for a place, with lines and totals | Built |
+| POST /api/v1/tabs/move | Move an open tab to a free place | Built |
+| POST /api/v1/tabs/join | Join an open tab with the tab open at another place | Built |
 | POST /api/v1/orders/{id}/status | Move an order on | Planned |
 | GET /api/v1/kitchen/tickets?station= | Open tickets for one station; station staff see only their own station | Built: bar, kitchen, tandoor, pizza and beach |
 | POST /api/v1/kitchen/tickets/{id}/ready | Mark ready | Planned |

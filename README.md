@@ -204,6 +204,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 
 ### Week 3: kitchen and stock (3 to 9 Jan)
 
+- [ ] Save an order source on every order (COUNTER, CAPTAIN, TABLE_QR, ORDER_DESK); cashiers place counter and order desk orders; change order status PLACED → PREPARING → READY → SERVED — [PR #8](https://github.com/Pcosby5/tableturn-sunset-shacks/pull/8) (stays open until the mentor answers on table QR)
 - [ ] Station screens updating within 2 seconds
 - [ ] Catch up after a dropped connection
 - [ ] Mark tickets ready and change order status

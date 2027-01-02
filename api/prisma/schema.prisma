@@ -47,10 +47,10 @@ model Company {
 }
 
 model Outlet {
-  id        String    @id @default(uuid())
+  id        String     @id @default(uuid())
   companyId String
   name      String
-  company   Company   @relation(fields: [companyId], references: [id])
+  company   Company    @relation(fields: [companyId], references: [id])
   stations  Station[]
   staff     Staff[]
   places    Place[]
@@ -65,23 +65,28 @@ model Station {
   outletId String
   type     StationType
   outlet   Outlet      @relation(fields: [outletId], references: [id])
+  staff    Staff[]
 
   @@unique([outletId, type])
 }
 
 model Staff {
-  id        String  @id @default(uuid())
+  id        String   @id @default(uuid())
   companyId String
   outletId  String?
   code      String
   role      Role
   pinHash   String
-  active    Boolean @default(true)
+  // Station staff work at one station; the station screen shows only that station
+  stationId String?
+  station   Station? @relation(fields: [stationId], references: [id])
+  active    Boolean  @default(true)
   orders    Order[]
-  company   Company @relation(fields: [companyId], references: [id])
+  company   Company  @relation(fields: [companyId], references: [id])
   // Both columns must match, so staff can't point at another company's outlet
-  outlet    Outlet? @relation(fields: [outletId, companyId], references: [id, companyId])
+  outlet    Outlet?  @relation(fields: [outletId, companyId], references: [id, companyId])
 
+  @@index([stationId])
   @@unique([companyId, code])
 }
 
@@ -139,21 +144,23 @@ model Order {
 }
 
 model OrderLine {
-  id             String   @id @default(uuid())
+  id             String      @id @default(uuid())
   orderId        String
   menuItemId     String
+  // Station saved when the item is ordered, so later menu edits do not move old tickets
+  station        StationType
   quantity       Int
   unitPricePaise Int
   taxPercent     Int
   happyHour      Boolean
-  order          Order    @relation(fields: [orderId], references: [id])
-  menuItem       MenuItem @relation(fields: [menuItemId], references: [id])
+  order          Order       @relation(fields: [orderId], references: [id])
+  menuItem       MenuItem    @relation(fields: [menuItemId], references: [id])
 }
 
 model ImportJob {
-  id             String      @id @default(uuid())
+  id             String       @id @default(uuid())
   companyId      String
-  createdAt      DateTime    @default(now())
+  createdAt      DateTime     @default(now())
   totalRows      Int
   loadedCount    Int
   correctedCount Int
@@ -161,7 +168,7 @@ model ImportJob {
   status         ImportStatus @default(QUEUED)
   finishedAt     DateTime?
   error          String?
-  company        Company     @relation(fields: [companyId], references: [id])
+  company        Company      @relation(fields: [companyId], references: [id])
   rows           ImportRow[]
 }
 

@@ -1,9 +1,18 @@
 import { useEffect, useState } from "react";
 import "./App.css";
 
-type Session = { token: string; role: string };
-type Floor = { places: { id: string; label: string }[]; items: { id: string; name: string; unitPricePaise: number }[] };
-type Ticket = { id: string; item: string; quantity: number; place: string; at: string };
+type StationType = "BAR" | "KITCHEN" | "TANDOOR" | "PIZZA" | "BEACH";
+type Session = { token: string; role: string; station: StationType | null };
+type FloorItem = { id: string; name: string; station: StationType; unitPricePaise: number };
+type Floor = { places: { id: string; label: string }[]; items: FloorItem[] };
+type Ticket = {
+  id: string;
+  item: string;
+  quantity: number;
+  station: StationType;
+  place: string;
+  at: string;
+};
 type TabLine = {
   id: string;
   name: string;
@@ -20,8 +29,37 @@ type OpenTab = {
   gstPaise: number;
   totalPaise: number;
 };
+type CartLine = {
+  menuItemId: string;
+  name: string;
+  station: StationType;
+  unitPricePaise: number;
+  quantity: number;
+};
+type PlacedOrder = {
+  lines: { station: StationType; quantity: number; menuItem: { name: string } }[];
+};
+
+const STATION_NAMES: Record<StationType, string> = {
+  BAR: "Bar",
+  KITCHEN: "Kitchen",
+  TANDOOR: "Tandoor",
+  PIZZA: "Pizza",
+  BEACH: "Beach",
+};
 
 const rs = (paise: number) => `Rs ${(paise / 100).toFixed(2)}`;
+
+// All times are shown in India time, whatever the device time zone
+const istTime = (value: string | Date) =>
+  `${new Date(value).toLocaleTimeString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  })} IST`;
+
+const newRequestId = () => `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 async function api<T>(path: string, token = "", body?: object): Promise<T> {
   const res = await fetch(`/api/v1${path}`, {
@@ -52,12 +90,11 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
   );
 }
 
-// Three taps: place, drink, send
 function Captain({ token }: { token: string }) {
   const [floor, setFloor] = useState<Floor>();
   const [placeId, setPlaceId] = useState("");
-  const [itemId, setItemId] = useState("");
-  const [requestId, setRequestId] = useState("");
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [requestId, setRequestId] = useState(() => newRequestId());
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState<OpenTab>();
   const [tabError, setTabError] = useState("");
@@ -73,16 +110,55 @@ function Captain({ token }: { token: string }) {
     else { setTab(undefined); setTabError(""); }
   }, [placeId, token]);
 
-  const pick = (place: string, item: string) => {
+  const pickPlace = (place: string) => {
     setPlaceId(place);
-    setItemId(item);
-    // A retry of the same choice reuses this ID, so it is not added twice
-    setRequestId(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    // A retry of the same request reuses this ID, so it is not added twice
+    setRequestId(newRequestId());
     setMessage("");
   };
+  const addItem = (item: FloorItem) => {
+    setCart((prev) =>
+      prev.some((c) => c.menuItemId === item.id)
+        ? prev.map((c) => (c.menuItemId === item.id ? { ...c, quantity: Math.min(50, c.quantity + 1) } : c))
+        : [...prev, {
+            menuItemId: item.id, name: item.name, station: item.station,
+            unitPricePaise: item.unitPricePaise, quantity: 1,
+          }],
+    );
+    setRequestId(newRequestId());
+    setMessage("");
+  };
+  const changeQty = (menuItemId: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((c) => (c.menuItemId === menuItemId ? { ...c, quantity: Math.min(50, c.quantity + delta) } : c))
+        .filter((c) => c.quantity > 0),
+    );
+    setRequestId(newRequestId());
+    setMessage("");
+  };
+
   const send = () =>
-    api("/orders", token, { placeId, requestId, items: [{ menuItemId: itemId, quantity: 1 }] })
-      .then(() => { setItemId(""); setMessage("Sent to the bar"); loadTab(placeId); })
+    api<PlacedOrder>("/orders", token, {
+      placeId,
+      requestId,
+      items: cart.map((c) => ({ menuItemId: c.menuItemId, quantity: c.quantity })),
+    })
+      .then((order) => {
+        const groups = new Map<StationType, string[]>();
+        for (const line of order.lines) {
+          const list = groups.get(line.station) ?? [];
+          list.push(`${line.menuItem.name} ×${line.quantity}`);
+          groups.set(line.station, list);
+        }
+        const where = [...groups.entries()]
+          .map(([station, list]) => `${STATION_NAMES[station].toLowerCase()}: ${list.join(", ")}`)
+          .join("; ");
+        setCart([]);
+        setRequestId(newRequestId());
+        setMessage(`Sent to ${where}`);
+        loadTab(placeId);
+      })
       .catch((e) => setMessage(`NOT SENT: ${e.message}`));
 
   return (
@@ -94,19 +170,48 @@ function Captain({ token }: { token: string }) {
       <section>
         <h2 className="label">Table or sunbed</h2>
         <div className="grid places">{floor?.places.map((p) => (
-          <button key={p.id} aria-pressed={p.id === placeId} onClick={() => pick(p.id, itemId)}>
+          <button key={p.id} aria-pressed={p.id === placeId} onClick={() => pickPlace(p.id)}>
             {p.id === placeId ? "✓ " : ""}{p.label}
           </button>
         ))}</div>
-        <h2 className="label">Drink</h2>
-        <div className="list items">{floor?.items.map((i) => (
-          <button key={i.id} aria-pressed={i.id === itemId} onClick={() => pick(placeId, i.id)}>
-            <span>{i.id === itemId ? "✓ " : ""}{i.name}</span>
-            <span className="item-price">Rs {i.unitPricePaise / 100}</span>
-          </button>
-        ))}</div>
+        <h2 className="label">Item</h2>
+        <div className="list items">{floor?.items.map((i) => {
+          const inCart = cart.find((c) => c.menuItemId === i.id)?.quantity ?? 0;
+          return (
+            <button key={i.id} className="menu-item" onClick={() => addItem(i)}>
+              <span>
+                {i.name}
+                {inCart > 0 && <span className="count-badge">{inCart}</span>}
+              </span>
+              <span className="item-price">Rs {i.unitPricePaise / 100}</span>
+            </button>
+          );
+        })}</div>
+
+        <h2 className="label">Order items</h2>
+        {cart.length === 0 ? (
+          <p className="empty">Tap an item to add it.</p>
+        ) : (
+          <ul className="cart-items">
+            {cart.map((c) => (
+              <li key={c.menuItemId} className="cart-line">
+                <div>
+                  <p className="line-name">{c.name}</p>
+                  <p className="line-meta">
+                    {STATION_NAMES[c.station]} · {rs(c.unitPricePaise)} each
+                  </p>
+                </div>
+                <div className="qty">
+                  <button type="button" aria-label={`Less ${c.name}`} onClick={() => changeQty(c.menuItemId, -1)}>−</button>
+                  <span>{c.quantity}</span>
+                  <button type="button" aria-label={`More ${c.name}`} onClick={() => changeQty(c.menuItemId, 1)}>+</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
-      <button className="primary" disabled={!placeId || !itemId} onClick={send}>Send to bar</button>
+      <button className="primary" disabled={!placeId || cart.length === 0} onClick={send}>Send order</button>
       {message && <p className={`message${message.startsWith("NOT SENT") ? " error" : ""}`}>{message}</p>}
       {placeId && (
         <section className="tab-card">
@@ -134,8 +239,7 @@ function Captain({ token }: { token: string }) {
                         {l.happyHour && <span className="hh">Happy hour</span>}
                       </p>
                       <p className="line-meta">
-                        {l.quantity} × {rs(l.unitPricePaise)} ·{" "}
-                        {new Date(l.orderTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                        {l.quantity} × {rs(l.unitPricePaise)} · {istTime(l.orderTime)}
                       </p>
                     </div>
                     <span className="line-total">{rs(l.totalPaise)}</span>
@@ -157,26 +261,40 @@ function Captain({ token }: { token: string }) {
   );
 }
 
-function Bar({ token }: { token: string }) {
+function Station({ token, station }: { token: string; station: StationType | null }) {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
+    if (!station) return;
     // Reloads the full list each time, so nothing is lost after a dropped network
     const load = () =>
-      api<Ticket[]>("/kitchen/tickets?station=BAR", token)
+      api<Ticket[]>("/kitchen/tickets", token)
         .then((t) => { setTickets(t); setOffline(false); })
         .catch(() => setOffline(true));
     load();
     const timer = setInterval(load, 1500);
     return () => clearInterval(timer);
-  }, [token]);
+  }, [token, station]);
   return (
     <>
-      <h1>Bar</h1>
-      {offline && <p>Connection lost. Retrying…</p>}
-      <ul>{tickets.map((t) => (
-        <li key={t.id}>{t.quantity} × {t.item}, {t.place}, {new Date(t.at).toLocaleTimeString()}</li>
-      ))}</ul>
+      <header className="topbar">
+        <p className="brand">TableTurn</p>
+        <h1>{station ? STATION_NAMES[station] : "Station"}</h1>
+      </header>
+      {!station && <p className="error">This account has no station. Ask a manager to set it.</p>}
+      {offline && <p className="message error">Connection lost. Retrying…</p>}
+      {station && tickets.length === 0 && <p className="empty">No open tickets.</p>}
+      {station && (
+        <ul className="tickets">{tickets.map((t) => (
+          <li key={t.id} className="ticket">
+            <div className="ticket-top">
+              <span className="ticket-qty">{t.quantity} ×</span>
+              <span className="line-name">{t.item}</span>
+            </div>
+            <p className="line-meta">{t.place} · {istTime(t.at)}</p>
+          </li>
+        ))}</ul>
+      )}
     </>
   );
 }
@@ -184,6 +302,6 @@ function Bar({ token }: { token: string }) {
 export default function App() {
   const [session, setSession] = useState<Session>();
   if (!session) return <Login onLogin={setSession} />;
-  if (session.role === "STATION") return <Bar token={session.token} />;
+  if (session.role === "STATION") return <Station token={session.token} station={session.station} />;
   return <Captain token={session.token} />;
 }

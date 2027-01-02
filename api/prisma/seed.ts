@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { hashPin } from "../src/modules/auth/password";
 
 const db = new PrismaClient();
+const STATIONS = ["BAR", "KITCHEN", "TANDOOR", "PIZZA", "BEACH"] as const;
 
 async function main() {
   const pin = process.env.SEED_PIN;
@@ -17,20 +18,35 @@ async function main() {
     update: {},
     create: { companyId: company.id, name: "Baga" },
   });
-  await db.station.upsert({
-    where: { outletId_type: { outletId: outlet.id, type: "BAR" } },
-    update: {},
-    create: { outletId: outlet.id, type: "BAR" },
-  });
-  for (const role of ["ADMIN", "CAPTAIN", "STATION", "MANAGER"] as const) {
-    await db.staff.upsert({
-      where: { companyId_code: { companyId: company.id, code: `TEST-${role}` } },
+  const stations = new Map<string, string>();
+  for (const type of STATIONS) {
+    const station = await db.station.upsert({
+      where: { outletId_type: { outletId: outlet.id, type } },
       update: {},
+      create: { outletId: outlet.id, type },
+    });
+    stations.set(type, station.id);
+  }
+
+  const accounts: { code: string; role: "ADMIN" | "MANAGER" | "CAPTAIN" | "STATION"; station?: string }[] = [
+    { code: "TEST-ADMIN", role: "ADMIN" },
+    { code: "TEST-CAPTAIN", role: "CAPTAIN" },
+    { code: "TEST-MANAGER", role: "MANAGER" },
+    ...STATIONS.map((type) => ({ code: `TEST-${type}`, role: "STATION" as const, station: type })),
+    // Old station test account now works at the bar
+    { code: "TEST-STATION", role: "STATION", station: "BAR" },
+  ];
+  for (const account of accounts) {
+    const stationId = account.station ? stations.get(account.station)! : null;
+    await db.staff.upsert({
+      where: { companyId_code: { companyId: company.id, code: account.code } },
+      update: { role: account.role, outletId: outlet.id, stationId },
       create: {
         companyId: company.id,
         outletId: outlet.id,
-        code: `TEST-${role}`,
-        role,
+        stationId,
+        code: account.code,
+        role: account.role,
         pinHash: hashPin(pin),
       },
     });
@@ -42,15 +58,15 @@ async function main() {
       create: { outletId: outlet.id, label },
     });
   }
-  // Made-up prices: never commit the client's menu
+  // Made-up prices: never commit the client's menu. Kept off sale so they are hidden.
   for (const [name, pricePaise] of [["Test Beer", 20000], ["Test Mojito", 30000]] as const) {
     await db.menuItem.upsert({
       where: { outletId_name: { outletId: outlet.id, name } },
-      update: {},
+      update: { onSale: false },
       create: {
         outletId: outlet.id, code: name.toUpperCase().replace(/\s+/g, "-"),
         name, section: "BAR", station: "BAR", pricePaise,
-        happyPricePaise: pricePaise * 0.7, taxPercent: 18,
+        happyPricePaise: pricePaise * 0.7, taxPercent: 18, onSale: false,
       },
     });
   }

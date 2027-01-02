@@ -61,14 +61,14 @@ test("staff cannot be attached to another company's outlet", async () => {
 });
 
 test("each role can only do its allowed actions", () => {
-  const all: Action[] = ["outlet:read", "outlet:manage", "tab:order", "payment:take",
-    "item:void", "day:close", "ticket:ready", "report:read"];
+  const all: Action[] = ["outlet:read", "outlet:manage", "tab:order", "order:create", "order:status",
+    "payment:take", "item:void", "day:close", "ticket:ready", "report:read"];
   const expected = {
     ADMIN: ["outlet:read", "outlet:manage", "report:read"],
     MANAGER: ["outlet:read", "item:void", "day:close", "report:read"],
-    CAPTAIN: ["outlet:read", "tab:order"],
-    CASHIER: ["outlet:read", "payment:take"],
-    STATION: ["outlet:read", "ticket:ready"],
+    CAPTAIN: ["outlet:read", "tab:order", "order:create", "order:status"],
+    CASHIER: ["outlet:read", "order:create", "order:status", "payment:take"],
+    STATION: ["outlet:read", "order:status", "ticket:ready"],
     VIEWER: ["outlet:read", "report:read"],
   } as const;
   for (const [role, allowed] of Object.entries(expected)) {

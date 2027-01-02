@@ -184,7 +184,7 @@ function AdminMenu({ token }: { token: string }) {
   );
 }
 
-function Captain({ token }: { token: string }) {
+function Captain({ token, role }: { token: string; role: string }) {
   const [floor, setFloor] = useState<Floor>();
   const [placeId, setPlaceId] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -195,6 +195,7 @@ function Captain({ token }: { token: string }) {
   const [destinationId, setDestinationId] = useState("");
   const [moving, setMoving] = useState(false);
   const [confirmJoin, setConfirmJoin] = useState<{ id: string; label: string } | null>(null);
+  const [source, setSource] = useState<"COUNTER" | "ORDER_DESK">("COUNTER");
 
   const loadTab = (place: string) =>
     api<OpenTab>(`/tabs/open?placeId=${encodeURIComponent(place)}`, token)
@@ -247,6 +248,7 @@ function Captain({ token }: { token: string }) {
     api<PlacedOrder>("/orders", token, {
       placeId,
       requestId,
+      ...(role === "CASHIER" ? { source } : {}),
       items: cart.map((c) => ({ menuItemId: c.menuItemId, quantity: c.quantity })),
     })
       .then((order) => {
@@ -344,6 +346,20 @@ function Captain({ token }: { token: string }) {
           </ul>
         )}
       </section>
+      {role === "CASHIER" && (
+        <>
+          <h2 className="label">Order source</h2>
+          <select
+            className="outlet-select"
+            aria-label="Order source"
+            value={source}
+            onChange={(e) => setSource(e.target.value as "COUNTER" | "ORDER_DESK")}
+          >
+            <option value="COUNTER">Counter</option>
+            <option value="ORDER_DESK">Order desk</option>
+          </select>
+        </>
+      )}
       <button className="primary" disabled={!placeId || cart.length === 0} onClick={send}>Send order</button>
       {message && <p className={`message${message.startsWith("NOT ") ? " error" : ""}`}>{message}</p>}
       {placeId && (
@@ -388,7 +404,7 @@ function Captain({ token }: { token: string }) {
               </dl>
             )}
           </div>
-          {tab?.tabId && (
+          {tab?.tabId && role === "CAPTAIN" && (
             <div className="tab-actions">
               <h2 className="label">Move or join tab</h2>
               <select
@@ -504,5 +520,5 @@ export default function App() {
   if (!session) return <Login onLogin={setSession} />;
   if (session.role === "ADMIN") return <AdminMenu token={session.token} />;
   if (session.role === "STATION") return <Station token={session.token} station={session.station} />;
-  return <Captain token={session.token} />;
+  return <Captain token={session.token} role={session.role} />;
 }

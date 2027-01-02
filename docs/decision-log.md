@@ -28,3 +28,8 @@
 | 2 Jan 2027 | Outlet menu returns only items on sale at that outlet now, with current price, happy-hour mark and station; another company's outlet returns 404 | Design choice |
 | 2 Jan 2027 | Admin menu screen uses a new GET /api/v1/outlets list (signed-in company only) to choose an outlet | Design choice |
 | 2 Jan 2027 | The client's file has no time slots, choices or portions other than happy-hour prices | Mentor note; client question |
+| 2 Jan 2027 | Every order saves its source: COUNTER, CAPTAIN, TABLE_QR or ORDER_DESK; the server sets it from the role, so captains place CAPTAIN orders and cashiers place COUNTER or ORDER_DESK orders; other roles and sources are refused | Assumption |
+| 2 Jan 2027 | Cashiers can enter counter and order desk orders | Assumption |
+| 2 Jan 2027 | Orders task lists table QR, but the client deferred guest QR ordering. Plan: support TABLE_QR as an order source in the API and tests only, with no guest screen. Question for mentor: "The orders task lists table QR, but the client deferred guest QR ordering. I plan to support it as an order source in the API and tests only, with no guest screen. Is that acceptable?" | Assumption; waiting for mentor answer |
+| 2 Jan 2027 | An order status moves only PLACED → PREPARING → READY → SERVED; any other change is refused and leaves the order unchanged | Client instruction |
+| 2 Jan 2027 | A price or total sent by the client is ignored; price and tax come from the menu on the server | Client instruction |

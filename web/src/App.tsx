@@ -3,6 +3,7 @@ import "./App.css";
 
 type StationType = "BAR" | "KITCHEN" | "TANDOOR" | "PIZZA" | "BEACH";
 type Session = { token: string; role: string; station: StationType | null };
+type OutletOption = { id: string; name: string };
 type FloorItem = { id: string; name: string; station: StationType; unitPricePaise: number };
 type Floor = { places: { id: string; label: string }[]; items: FloorItem[] };
 type Ticket = {
@@ -40,6 +41,18 @@ type CartLine = {
 type PlacedOrder = {
   lines: { station: StationType; quantity: number; menuItem: { name: string } }[];
 };
+type MenuItemNow = {
+  id: string;
+  code: string;
+  name: string;
+  section: string;
+  station: StationType;
+  taxPercent: number;
+  unitPricePaise: number;
+  happyPricePaise: number | null;
+  happyHour: boolean;
+};
+type OutletMenu = { outlet: OutletOption; happyHour: boolean; items: MenuItemNow[] };
 
 const STATION_NAMES: Record<StationType, string> = {
   BAR: "Bar",
@@ -87,6 +100,86 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
       <input value={pin} onChange={(e) => setPin(e.target.value)} type="password" placeholder="PIN" />
       <button onClick={submit}>Sign in</button>
       <p>{error}</p>
+    </>
+  );
+}
+
+function AdminMenu({ token }: { token: string }) {
+  const [outlets, setOutlets] = useState<OutletOption[]>([]);
+  const [outletId, setOutletId] = useState("");
+  const [menu, setMenu] = useState<OutletMenu>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<OutletOption[]>("/outlets", token)
+      .then((list) => {
+        setOutlets(list);
+        if (list.length > 0) setOutletId(list[0].id);
+      })
+      .catch((e) => setError(e.message));
+  }, [token]);
+
+  useEffect(() => {
+    if (!outletId) {
+      setMenu(undefined);
+      return;
+    }
+    setMenu(undefined);
+    api<OutletMenu>(`/outlets/${encodeURIComponent(outletId)}/menu`, token)
+      .then((m) => { setMenu(m); setError(""); })
+      .catch((e) => { setMenu(undefined); setError(e.message); });
+  }, [outletId, token]);
+
+  const sections = menu ? [...new Set(menu.items.map((i) => i.section))] : [];
+
+  return (
+    <>
+      <header className="topbar">
+        <p className="brand">TableTurn</p>
+        <h1>Menu</h1>
+      </header>
+      <h2 className="label">Outlet</h2>
+      {outlets.length > 0 && (
+        <select
+          className="outlet-select"
+          aria-label="Outlet"
+          value={outletId}
+          onChange={(e) => setOutletId(e.target.value)}
+        >
+          {outlets.map((o) => (
+            <option key={o.id} value={o.id}>{o.name}</option>
+          ))}
+        </select>
+      )}
+      {error && <p className="message error">Menu not loaded: {error}</p>}
+      {menu && menu.happyHour && (
+        <p className="hh-banner">Happy hour now: bar prices are lower until 6.59 pm IST.</p>
+      )}
+      {menu && menu.items.length === 0 && <p className="empty">Nothing on sale at this outlet now.</p>}
+      {menu && sections.map((section) => (
+        <section key={section} className="menu-section">
+          <h2 className="label">{section}</h2>
+          <ul className="menu-list">
+            {menu.items.filter((i) => i.section === section).map((i) => (
+              <li key={i.id} className="menu-row">
+                <div>
+                  <p className="line-name">
+                    {i.name}
+                    {i.happyHour && <span className="hh">Happy hour</span>}
+                  </p>
+                  <p className="line-meta">{STATION_NAMES[i.station]} · {i.taxPercent}% GST</p>
+                </div>
+                <div className="menu-price">
+                  <span className="line-total">{rs(i.unitPricePaise)}</span>
+                  {!i.happyHour && i.happyPricePaise !== null && (
+                    <span className="menu-hh">HH {rs(i.happyPricePaise)}</span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </>
   );
 }
@@ -409,6 +502,7 @@ function Station({ token, station }: { token: string; station: StationType | nul
 export default function App() {
   const [session, setSession] = useState<Session>();
   if (!session) return <Login onLogin={setSession} />;
+  if (session.role === "ADMIN") return <AdminMenu token={session.token} />;
   if (session.role === "STATION") return <Station token={session.token} station={session.station} />;
   return <Captain token={session.token} />;
 }

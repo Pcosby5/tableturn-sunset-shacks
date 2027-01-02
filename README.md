@@ -109,7 +109,8 @@ The addresses in the programme brief are fixed and tested automatically; do not 
 | POST /api/v1/auth/login | Staff sign in | Built |
 | GET /api/v1/outlets/{id} | One outlet with its stations | Built |
 | GET /api/v1/floor | Places and drinks for the captain | Built |
-| GET /api/v1/outlets/{id}/menu | Menu on sale now | Planned |
+| GET /api/v1/outlets/{id}/menu | Menu on sale now, with current price, happy-hour mark and station | Built |
+| GET /api/v1/outlets | Outlets in the signed-in company, for the admin menu screen | Built |
 | POST /api/v1/orders | Place an order with one or more items; each line goes to its station | Built: captain orders |
 | GET /api/v1/orders/{id} | Order with lines and total | Built |
 | GET /api/v1/tabs/open?placeId= | Open tab for a place, with lines and totals | Built |
@@ -192,7 +193,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 - [x] Load the menu file; loading twice creates no duplicates
 - [x] Run the load as a BullMQ background job
 - [ ] Load the staff list and report every row (required for acceptance; sign-in and role answers still open)
-- [ ] Prices per outlet and happy-hour pricing (in the import, to be verified)
+- [x] Prices per outlet and happy-hour pricing (in the import, to be verified); outlet menu endpoint and admin menu screen — [PR #6](https://github.com/Pcosby5/tableturn-sunset-shacks/pull/6)
 - [x] Orders with totals calculated on the server for all stations
 - [x] Send each item to its station; several items and quantities in one order; station screens and test accounts
 - [x] Show all times in Asia/Kolkata (India time)

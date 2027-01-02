@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { StationType } from "@prisma/client";
 import { db } from "../../db";
 import { requireAuth, requirePermission } from "../auth/middleware";
 import { priceAt } from "./price";
@@ -12,7 +13,7 @@ orderRoutes.get("/floor", requireAuth, requirePermission("tab:order"), async (_r
   const places = await db.place.findMany({ where: { outletId }, orderBy: { label: "asc" } });
   const items = await db.menuItem.findMany({ where: { outletId, onSale: true }, orderBy: { name: "asc" } });
   const now = new Date();
-  res.json({ places, items: items.map((i) => ({ id: i.id, name: i.name, ...priceAt(i, now) })) });
+  res.json({ places, items: items.map((i) => ({ id: i.id, name: i.name, station: i.station, ...priceAt(i, now) })) });
 });
 
 orderRoutes.post("/orders", requireAuth, requirePermission("tab:order"), async (req, res) => {
@@ -30,7 +31,7 @@ orderRoutes.post("/orders", requireAuth, requirePermission("tab:order"), async (
   const key = { staffId_requestId: { staffId: staff.id, requestId } };
 
   // Sending the same request twice must not add the drink twice
-  const earlier = await db.order.findUnique({ where: key, include: { lines: true } });
+  const earlier = await db.order.findUnique({ where: key, include: { lines: { include: { menuItem: true } } } });
   if (earlier) {
     res.json(earlier);
     return;
@@ -46,7 +47,7 @@ orderRoutes.post("/orders", requireAuth, requirePermission("tab:order"), async (
     const item = menu.find((m) => m.id === i.menuItemId);
     if (!item) break;
     // Price and tax come from the server, never from the browser
-    lines.push({ menuItemId: item.id, quantity: i.quantity, taxPercent: item.taxPercent, ...priceAt(item, now) });
+    lines.push({ menuItemId: item.id, station: item.station, quantity: i.quantity, taxPercent: item.taxPercent, ...priceAt(item, now) });
   }
   if (!place || lines.length !== items.length) {
     res.status(404).json(notFound);
@@ -59,7 +60,7 @@ orderRoutes.post("/orders", requireAuth, requirePermission("tab:order"), async (
   });
   const order = await db.order.create({
     data: { tabId: tab.id, staffId: staff.id, requestId, createdAt: now, lines: { create: lines } },
-    include: { lines: true },
+    include: { lines: { include: { menuItem: true } } },
   });
   res.status(201).json(order);
 });
@@ -78,18 +79,43 @@ orderRoutes.get("/orders/:id", requireAuth, requirePermission("outlet:read"), as
   res.json({ ...order, status: "placed", totalPaise: total });
 });
 
+const STATION_TYPES: StationType[] = ["BAR", "KITCHEN", "TANDOOR", "PIZZA", "BEACH"];
+
 orderRoutes.get("/kitchen/tickets", requireAuth, requirePermission("ticket:ready"), async (req, res) => {
-  if (req.query.station !== "BAR") {
-    res.status(400).json({ error: "station must be BAR for now" });
-    return;
+  const staff = res.locals.staff;
+  const outletId: string = staff.outletId ?? "";
+  const asked = typeof req.query.station === "string" ? req.query.station.toUpperCase() : "";
+  let station: StationType;
+
+  if (staff.role === "STATION") {
+    // Station staff see their own station only, whatever the query says
+    const assigned = staff.stationId
+      ? await db.station.findFirst({ where: { id: staff.stationId, outletId } })
+      : null;
+    if (!assigned) {
+      res.status(403).json({ error: "no station assigned" });
+      return;
+    }
+    if (asked && asked !== assigned.type) {
+      res.status(403).json({ error: "this account can only see its own station" });
+      return;
+    }
+    station = assigned.type;
+  } else {
+    if (!STATION_TYPES.includes(asked as StationType)) {
+      res.status(400).json({ error: "station must be BAR, KITCHEN, TANDOOR, PIZZA or BEACH" });
+      return;
+    }
+    station = asked as StationType;
   }
+
   const lines = await db.orderLine.findMany({
-    where: { menuItem: { station: "BAR", outletId: res.locals.staff.outletId ?? "" } },
+    where: { station, menuItem: { outletId } },
     include: { menuItem: true, order: { include: { tab: { include: { place: true } } } } },
     orderBy: { order: { createdAt: "asc" } },
   });
   res.json(lines.map((l) => ({
-    id: l.id, item: l.menuItem.name, quantity: l.quantity,
+    id: l.id, item: l.menuItem.name, quantity: l.quantity, station: l.station,
     place: l.order.tab.place.label, at: l.order.createdAt,
   })));
 });

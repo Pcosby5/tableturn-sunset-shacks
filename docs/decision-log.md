@@ -18,3 +18,7 @@
 | 1 Jan 2027 | Menu import: tax set by section (food 5%, bar 18%, beach 18%); the GST column in the file is not used | Client instruction 26 Dec |
 | 1 Jan 2027 | Menu import runs as a BullMQ background job inside the API process; POST returns 202 with an import id, and GET shows status and row report; staging needs a Render Key Value Redis and REDIS_URL | Design choice (BRD Annexure A.3) |
 | 1 Jan 2027 | Tab view totals use the price and tax saved on each order line; each line shows a happy-hour mark; moving, joining, splitting and payments come later | Design choice |
+| 1 Jan 2027 | Each order line keeps the station it was sent to when ordered; later menu changes do not move old tickets | Assumption |
+| 1 Jan 2027 | Station staff sign in to their own station only; the server refuses another station | Assumption |
+| 1 Jan 2027 | All times shown in the app use Asia/Kolkata (IST), whatever the device time zone | Client instruction |
+| 1 Jan 2027 | Test drinks Test Beer and Test Mojito are off sale (hidden from the floor list) | Client instruction |

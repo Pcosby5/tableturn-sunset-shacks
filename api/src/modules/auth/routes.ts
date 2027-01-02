@@ -14,11 +14,14 @@ authRoutes.post("/login", async (req, res) => {
   }
   const staff = await db.staff.findFirst({
     where: { code, active: true, company: { code: company } },
+    include: { station: true },
   });
   if (!staff || !verifyPin(pin, staff.pinHash)) {
     res.status(401).json({ error: "invalid login" });
     return;
   }
   const token = jwt.sign({ sub: staff.id }, jwtSecret(), { expiresIn: "12h" });
-  res.json({ token, role: staff.role });
+  // Only a station that belongs to the same outlet is shown
+  const station = staff.station && staff.station.outletId === staff.outletId ? staff.station.type : null;
+  res.json({ token, role: staff.role, station });
 });

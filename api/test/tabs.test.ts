@@ -93,8 +93,8 @@ test("happy-hour lines carry the mark and the saved happy price", async () => {
       tabId: tab.id, staffId: staff.id, requestId: "hh-1", createdAt: orderAt,
       lines: {
         create: [
-          { menuItemId: beer.id, quantity: 1, unitPricePaise: 17000, taxPercent: 18, happyHour: true },
-          { menuItemId: beer.id, quantity: 2, unitPricePaise: 24000, taxPercent: 18, happyHour: false },
+          { menuItemId: beer.id, station: "BAR", quantity: 1, unitPricePaise: 17000, taxPercent: 18, happyHour: true },
+          { menuItemId: beer.id, station: "BAR", quantity: 2, unitPricePaise: 24000, taxPercent: 18, happyHour: false },
         ],
       },
     },

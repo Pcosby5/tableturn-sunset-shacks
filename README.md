@@ -110,11 +110,11 @@ The addresses in the programme brief are fixed and tested automatically; do not 
 | GET /api/v1/outlets/{id} | One outlet with its stations | Built |
 | GET /api/v1/floor | Places and drinks for the captain | Built |
 | GET /api/v1/outlets/{id}/menu | Menu on sale now | Planned |
-| POST /api/v1/orders | Place an order | Built: captain orders |
+| POST /api/v1/orders | Place an order with one or more items; each line goes to its station | Built: captain orders |
 | GET /api/v1/orders/{id} | Order with lines and total | Built |
 | GET /api/v1/tabs/open?placeId= | Open tab for a place, with lines and totals | Built |
 | POST /api/v1/orders/{id}/status | Move an order on | Planned |
-| GET /api/v1/kitchen/tickets?station= | Open tickets | Bar only |
+| GET /api/v1/kitchen/tickets?station= | Open tickets for one station; station staff see only their own station | Built: bar, kitchen, tandoor, pizza and beach |
 | POST /api/v1/kitchen/tickets/{id}/ready | Mark ready | Planned |
 | POST /api/v1/imports/menu | Start the menu load; returns 202 with an import id | Built |
 | GET /api/v1/imports/{id} | Import status and row report | Built |
@@ -140,7 +140,9 @@ Sign in with the seeded captain:
       -H 'content-type: application/json' \
       -d '{"company":"sunset","code":"TEST-CAPTAIN","pin":"YOUR_SEED_PIN"}'
 
-Send the token as `Authorization: Bearer <token>`. A record belonging to another company returns 404.
+Seeded test accounts use the same PIN: `TEST-ADMIN`, `TEST-CAPTAIN`, `TEST-MANAGER`, and one station account each: `TEST-BAR`, `TEST-KITCHEN`, `TEST-TANDOOR`, `TEST-PIZZA` and `TEST-BEACH`. `TEST-STATION` also works at the bar. The test drinks `Test Beer` and `Test Mojito` are off sale, so they do not show on the order screen.
+
+Send the token as `Authorization: Bearer <token>`. A record belonging to another company returns 404. All times are shown in Asia/Kolkata (IST).
 
 ## Roles
 
@@ -150,7 +152,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 | Manager | Void items, close the day, read reports |
 | Captain | Open tabs and order |
 | Cashier | Take payments |
-| Station | Mark tickets ready |
+| Station | See their own station's open tickets; mark ready (later) |
 | Viewer | Read reports |
 
 ## Tests
@@ -191,7 +193,9 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 - [x] Run the load as a BullMQ background job
 - [ ] Load the staff list and report every row (required for acceptance; sign-in and role answers still open)
 - [ ] Prices per outlet and happy-hour pricing (in the import, to be verified)
-- [ ] Orders with totals calculated on the server for all stations
+- [x] Orders with totals calculated on the server for all stations
+- [x] Send each item to its station; several items and quantities in one order; station screens and test accounts
+- [x] Show all times in Asia/Kolkata (India time)
 - [x] Tab view for a table or sunbed, with server totals (subtotal, GST and total)
 - [ ] Tell the client the menu is loaded so she can check names and prices
 

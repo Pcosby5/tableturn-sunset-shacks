@@ -40,9 +40,13 @@ test("a captain's drink reaches the bar screen once", async () => {
       pricePaise: 100, taxPercent: 18,
     },
   });
+  const barStation = await db.station.create({ data: { outletId: outlet.id, type: "BAR" } });
   const login = async (role: "CAPTAIN" | "STATION") => {
     await db.staff.create({
-      data: { companyId: company.id, outletId: outlet.id, code: role, role, pinHash: hashPin("1111") },
+      data: {
+        companyId: company.id, outletId: outlet.id, code: role, role, pinHash: hashPin("1111"),
+        stationId: role === "STATION" ? barStation.id : null,
+      },
     });
     return (await call("/auth/login", "", { company: code, code: role, pin: "1111" })).body.token;
   };

@@ -24,6 +24,7 @@ type TabLine = {
 };
 type OpenTab = {
   place: { id: string; label: string };
+  tabId: string | null;
   lines: TabLine[];
   subtotalPaise: number;
   gstPaise: number;
@@ -98,6 +99,8 @@ function Captain({ token }: { token: string }) {
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState<OpenTab>();
   const [tabError, setTabError] = useState("");
+  const [destinationId, setDestinationId] = useState("");
+  const [moving, setMoving] = useState(false);
 
   const loadTab = (place: string) =>
     api<OpenTab>(`/tabs/open?placeId=${encodeURIComponent(place)}`, token)
@@ -161,6 +164,25 @@ function Captain({ token }: { token: string }) {
       })
       .catch((e) => setMessage(`NOT SENT: ${e.message}`));
 
+  const moveOrJoin = (mode: "move" | "join") => {
+    const dest = floor?.places.find((p) => p.id === destinationId);
+    if (!dest) return;
+    if (mode === "join" && !window.confirm(
+      `Join this tab with the open tab at ${dest.label}? All items move to ${dest.label}.`,
+    )) return;
+    setMoving(true);
+    api(`/tabs/${mode}`, token, { fromPlaceId: placeId, toPlaceId: destinationId })
+      .then(() => {
+        setPlaceId(destinationId);
+        setDestinationId("");
+        setCart([]);
+        setRequestId(newRequestId());
+        setMessage(mode === "join" ? `Joined with the tab at ${dest.label}` : `Moved tab to ${dest.label}`);
+      })
+      .catch((e) => setMessage(`NOT DONE: ${e.message}`))
+      .finally(() => setMoving(false));
+  };
+
   return (
     <>
       <header className="topbar">
@@ -212,7 +234,7 @@ function Captain({ token }: { token: string }) {
         )}
       </section>
       <button className="primary" disabled={!placeId || cart.length === 0} onClick={send}>Send order</button>
-      {message && <p className={`message${message.startsWith("NOT SENT") ? " error" : ""}`}>{message}</p>}
+      {message && <p className={`message${message.startsWith("NOT ") ? " error" : ""}`}>{message}</p>}
       {placeId && (
         <section className="tab-card">
           <header className="tab-head">
@@ -255,6 +277,29 @@ function Captain({ token }: { token: string }) {
               </dl>
             )}
           </div>
+          {tab?.tabId && (
+            <div className="tab-actions">
+              <h2 className="label">Move or join tab</h2>
+              <select
+                aria-label="Move tab to"
+                value={destinationId}
+                onChange={(e) => setDestinationId(e.target.value)}
+              >
+                <option value="">Choose a table or sunbed</option>
+                {floor?.places.filter((p) => p.id !== placeId).map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </select>
+              <div className="action-row">
+                <button type="button" disabled={!destinationId || moving} onClick={() => moveOrJoin("move")}>
+                  Move tab
+                </button>
+                <button type="button" className="primary" disabled={!destinationId || moving} onClick={() => moveOrJoin("join")}>
+                  Join with open tab
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </>

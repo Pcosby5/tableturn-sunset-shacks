@@ -62,6 +62,23 @@ button.primary {
 .tab-head h2 { margin: 0; font-size: 1.2rem; color: #fff; }
 .tab-count { font-size: .78rem; color: #ffd9bf; white-space: nowrap; }
 .tab-body { padding: .25rem 1rem 1rem; }
+.tab-actions {
+  padding: .75rem 1rem 1rem;
+  border-top: 1px solid #eef1f4;
+  background: #fafbfc;
+}
+.tab-actions select {
+  width: 100%;
+  margin-bottom: .6rem;
+  padding: .6rem .7rem;
+  border: 2px solid #d9e1e8;
+  border-radius: .5rem;
+  background: #fff;
+  font: inherit;
+  color: #17324d;
+}
+.action-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.action-row button { margin-bottom: 0; }
 .tab-items { margin: 0; padding: 0; }
 .tab-line {
   display: flex;

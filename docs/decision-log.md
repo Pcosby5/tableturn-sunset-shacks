@@ -22,3 +22,6 @@
 | 1 Jan 2027 | Station staff sign in to their own station only; the server refuses another station | Assumption |
 | 1 Jan 2027 | All times shown in the app use Asia/Kolkata (IST), whatever the device time zone | Client instruction |
 | 1 Jan 2027 | Test drinks Test Beer and Test Mojito are off sale (hidden from the floor list) | Client instruction |
+| 2 Jan 2027 | Moving a tab changes only its place; orders, lines, times, prices and tax stay the same; joining moves the orders to the destination tab and keeps the old tab row with no open place | Design choice |
+| 2 Jan 2027 | Move and join run in one database transaction each, stay in the captain's outlet, and log the captain and time; two captains moving to the same place at once: one wins and the other is refused | Design choice |
+| 2 Jan 2027 | Joining a tab asks the captain to confirm first | Client instruction |

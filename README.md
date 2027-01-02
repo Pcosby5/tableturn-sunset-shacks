@@ -193,7 +193,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 - [x] Load the menu file; loading twice creates no duplicates
 - [x] Run the load as a BullMQ background job
 - [ ] Load the staff list and report every row (required for acceptance; sign-in and role answers still open)
-- [ ] Prices per outlet and happy-hour pricing (in the import, to be verified)
+- [x] Prices per outlet and happy-hour pricing (in the import, to be verified); outlet menu endpoint and admin menu screen — [PR #6](https://github.com/Pcosby5/tableturn-sunset-shacks/pull/6)
 - [x] Orders with totals calculated on the server for all stations
 - [x] Send each item to its station; several items and quantities in one order; station screens and test accounts
 - [x] Show all times in Asia/Kolkata (India time)

@@ -28,9 +28,10 @@ async function main() {
     stations.set(type, station.id);
   }
 
-  const accounts: { code: string; role: "ADMIN" | "MANAGER" | "CAPTAIN" | "STATION"; station?: string }[] = [
+  const accounts: { code: string; role: "ADMIN" | "MANAGER" | "CAPTAIN" | "CASHIER" | "STATION"; station?: string }[] = [
     { code: "TEST-ADMIN", role: "ADMIN" },
     { code: "TEST-CAPTAIN", role: "CAPTAIN" },
+    { code: "TEST-CASHIER", role: "CASHIER" },
     { code: "TEST-MANAGER", role: "MANAGER" },
     ...STATIONS.map((type) => ({ code: `TEST-${type}`, role: "STATION" as const, station: type })),
     // Old station test account now works at the bar

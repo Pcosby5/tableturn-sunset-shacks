@@ -111,12 +111,12 @@ The addresses in the programme brief are fixed and tested automatically; do not 
 | GET /api/v1/floor | Places and drinks for the captain | Built |
 | GET /api/v1/outlets/{id}/menu | Menu on sale now, with current price, happy-hour mark and station | Built |
 | GET /api/v1/outlets | Outlets in the signed-in company, for the admin menu screen | Built |
-| POST /api/v1/orders | Place an order with one or more items; each line goes to its station | Built: captain orders |
+| POST /api/v1/orders | Place an order with one or more items; each line goes to its station; saves the order source | Built: captain (CAPTAIN); cashier (COUNTER, ORDER_DESK) |
 | GET /api/v1/orders/{id} | Order with lines and total | Built |
 | GET /api/v1/tabs/open?placeId= | Open tab for a place, with lines and totals | Built |
 | POST /api/v1/tabs/move | Move an open tab to a free place | Built |
 | POST /api/v1/tabs/join | Join an open tab with the tab open at another place | Built |
-| POST /api/v1/orders/{id}/status | Move an order on | Planned |
+| POST /api/v1/orders/{id}/status | Move an order on: PLACED → PREPARING → READY → SERVED only | Built |
 | GET /api/v1/kitchen/tickets?station= | Open tickets for one station; station staff see only their own station | Built: bar, kitchen, tandoor, pizza and beach |
 | POST /api/v1/kitchen/tickets/{id}/ready | Mark ready | Planned |
 | POST /api/v1/imports/menu | Start the menu load; returns 202 with an import id | Built |
@@ -143,7 +143,7 @@ Sign in with the seeded captain:
       -H 'content-type: application/json' \
       -d '{"company":"sunset","code":"TEST-CAPTAIN","pin":"YOUR_SEED_PIN"}'
 
-Seeded test accounts use the same PIN: `TEST-ADMIN`, `TEST-CAPTAIN`, `TEST-MANAGER`, and one station account each: `TEST-BAR`, `TEST-KITCHEN`, `TEST-TANDOOR`, `TEST-PIZZA` and `TEST-BEACH`. `TEST-STATION` also works at the bar. The test drinks `Test Beer` and `Test Mojito` are off sale, so they do not show on the order screen.
+Seeded test accounts use the same PIN: `TEST-ADMIN`, `TEST-CAPTAIN`, `TEST-CASHIER`, `TEST-MANAGER`, and one station account each: `TEST-BAR`, `TEST-KITCHEN`, `TEST-TANDOOR`, `TEST-PIZZA` and `TEST-BEACH`. `TEST-STATION` also works at the bar. The test drinks `Test Beer` and `Test Mojito` are off sale, so they do not show on the order screen.
 
 Send the token as `Authorization: Bearer <token>`. A record belonging to another company returns 404. All times are shown in Asia/Kolkata (IST).
 
@@ -204,6 +204,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 
 ### Week 3: kitchen and stock (3 to 9 Jan)
 
+- [ ] Save an order source on every order (COUNTER, CAPTAIN, TABLE_QR, ORDER_DESK); cashiers place counter and order desk orders; change order status PLACED → PREPARING → READY → SERVED — [PR #8](https://github.com/Pcosby5/tableturn-sunset-shacks/pull/8) (stays open until the mentor answers on table QR)
 - [ ] Station screens updating within 2 seconds
 - [ ] Catch up after a dropped connection
 - [ ] Mark tickets ready and change order status
@@ -231,6 +232,7 @@ Send the token as `Authorization: Bearer <token>`. A record belonging to another
 ## Open points
 
 - Whether a test table QR is still required now that guest QR ordering is deferred
+- Whether the mentor agrees to support table QR as an order source in the API and tests only, with no guest screen (see decision log)
 - Permissions for waiters and beach staff, discount limits and staff sign-in details
 - How beach orders are shown, and when a business day ends
 - Who approves voids and closes the day where no manager is listed

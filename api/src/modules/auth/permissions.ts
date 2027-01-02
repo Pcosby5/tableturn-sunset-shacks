@@ -4,6 +4,8 @@ export type Action =
   | "outlet:read"
   | "outlet:manage"
   | "tab:order"
+  | "order:create"
+  | "order:status"
   | "payment:take"
   | "item:void"
   | "day:close"
@@ -14,9 +16,9 @@ export type Action =
 export const permissions: Record<Role, Action[]> = {
   ADMIN: ["outlet:read", "outlet:manage", "report:read"],
   MANAGER: ["outlet:read", "item:void", "day:close", "report:read"],
-  CAPTAIN: ["outlet:read", "tab:order"],
-  CASHIER: ["outlet:read", "payment:take"],
-  STATION: ["outlet:read", "ticket:ready"],
+  CAPTAIN: ["outlet:read", "tab:order", "order:create", "order:status"],
+  CASHIER: ["outlet:read", "order:create", "order:status", "payment:take"],
+  STATION: ["outlet:read", "order:status", "ticket:ready"],
   VIEWER: ["outlet:read", "report:read"],
 };
 

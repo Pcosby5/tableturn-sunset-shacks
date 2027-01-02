@@ -7,7 +7,7 @@ export const tabRoutes = Router();
 const notFound = { error: "not found" };
 
 // Open tab for one place, only in the signed-in person's outlet
-tabRoutes.get("/tabs/open", requireAuth, requirePermission("tab:order"), async (req, res) => {
+tabRoutes.get("/tabs/open", requireAuth, requirePermission("order:create"), async (req, res) => {
   const placeId = typeof req.query.placeId === "string" ? req.query.placeId : "";
   if (!placeId) {
     res.status(400).json({ error: "placeId is required" });

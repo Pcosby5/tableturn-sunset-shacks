@@ -42,6 +42,20 @@ enum TabAction {
   JOIN
 }
 
+enum OrderSource {
+  COUNTER
+  CAPTAIN
+  TABLE_QR
+  ORDER_DESK
+}
+
+enum OrderStatus {
+  PLACED
+  PREPARING
+  READY
+  SERVED
+}
+
 model Company {
   id      String      @id @default(uuid())
   code    String      @unique
@@ -144,6 +158,9 @@ model Order {
   tabId     String
   staffId   String
   requestId String
+  // Where the order came from; set by the server from the staff role
+  source    OrderSource
+  status    OrderStatus @default(PLACED)
   createdAt DateTime    @default(now())
   tab       Tab         @relation(fields: [tabId], references: [id])
   staff     Staff       @relation(fields: [staffId], references: [id])

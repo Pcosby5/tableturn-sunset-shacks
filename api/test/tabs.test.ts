@@ -90,7 +90,7 @@ test("happy-hour lines carry the mark and the saved happy price", async () => {
   const orderAt = new Date("2027-01-01T16:30:00+05:30");
   await db.order.create({
     data: {
-      tabId: tab.id, staffId: staff.id, requestId: "hh-1", createdAt: orderAt,
+      tabId: tab.id, staffId: staff.id, requestId: "hh-1", source: "CAPTAIN", createdAt: orderAt,
       lines: {
         create: [
           { menuItemId: beer.id, station: "BAR", quantity: 1, unitPricePaise: 17000, taxPercent: 18, happyHour: true },

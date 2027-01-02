@@ -163,3 +163,41 @@ button.menu-item {
 }
 .ticket-top { display: flex; gap: .4rem; align-items: baseline; }
 .ticket-qty { font-weight: 700; color: #b44a0d; white-space: nowrap; }
+
+/* admin menu */
+.outlet-select {
+  width: 100%;
+  margin-bottom: .75rem;
+  padding: .6rem .7rem;
+  border: 2px solid #d9e1e8;
+  border-radius: .5rem;
+  background: #fff;
+  font: inherit;
+  color: #17324d;
+}
+.outlet-select:focus { border-color: #e8651a; outline: 2px solid #e8651a33; }
+.hh-banner {
+  margin: 0 0 .75rem;
+  padding: .55rem .75rem;
+  border-radius: .5rem;
+  background: #ffe9a8;
+  color: #6b4e00;
+  font-size: .84rem;
+  font-weight: 600;
+}
+.menu-section { margin-bottom: .5rem; }
+.menu-list { margin: 0; padding: 0; }
+.menu-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: .75rem;
+  padding: .7rem 0;
+  margin: 0;
+  border: none;
+  border-bottom: 1px solid #eef1f4;
+  border-radius: 0;
+  background: none;
+}
+.menu-price { display: flex; flex-direction: column; align-items: flex-end; gap: .15rem; }
+.menu-hh { font-size: .72rem; color: #b44a0d; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }

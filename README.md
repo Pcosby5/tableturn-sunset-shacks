@@ -109,7 +109,8 @@ The addresses in the programme brief are fixed and tested automatically; do not 
 | POST /api/v1/auth/login | Staff sign in | Built |
 | GET /api/v1/outlets/{id} | One outlet with its stations | Built |
 | GET /api/v1/floor | Places and drinks for the captain | Built |
-| GET /api/v1/outlets/{id}/menu | Menu on sale now | Planned |
+| GET /api/v1/outlets/{id}/menu | Menu on sale now, with current price, happy-hour mark and station | Built |
+| GET /api/v1/outlets | Outlets in the signed-in company, for the admin menu screen | Built |
 | POST /api/v1/orders | Place an order with one or more items; each line goes to its station | Built: captain orders |
 | GET /api/v1/orders/{id} | Order with lines and total | Built |
 | GET /api/v1/tabs/open?placeId= | Open tab for a place, with lines and totals | Built |

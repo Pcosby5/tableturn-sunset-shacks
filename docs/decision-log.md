@@ -22,3 +22,6 @@
 | 1 Jan 2027 | Station staff sign in to their own station only; the server refuses another station | Assumption |
 | 1 Jan 2027 | All times shown in the app use Asia/Kolkata (IST), whatever the device time zone | Client instruction |
 | 1 Jan 2027 | Test drinks Test Beer and Test Mojito are off sale (hidden from the floor list) | Client instruction |
+| 2 Jan 2027 | Outlet menu returns only items on sale at that outlet now, with current price, happy-hour mark and station; another company's outlet returns 404 | Design choice |
+| 2 Jan 2027 | Admin menu screen uses a new GET /api/v1/outlets list (signed-in company only) to choose an outlet | Design choice |
+| 2 Jan 2027 | The client's file has no time slots, choices or portions other than happy-hour prices | Mentor note; client question |

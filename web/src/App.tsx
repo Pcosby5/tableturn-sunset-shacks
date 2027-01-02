@@ -3,6 +3,7 @@ import "./App.css";
 
 type StationType = "BAR" | "KITCHEN" | "TANDOOR" | "PIZZA" | "BEACH";
 type Session = { token: string; role: string; station: StationType | null };
+type OutletOption = { id: string; name: string };
 type FloorItem = { id: string; name: string; station: StationType; unitPricePaise: number };
 type Floor = { places: { id: string; label: string }[]; items: FloorItem[] };
 type Ticket = {
@@ -24,6 +25,7 @@ type TabLine = {
 };
 type OpenTab = {
   place: { id: string; label: string };
+  tabId: string | null;
   lines: TabLine[];
   subtotalPaise: number;
   gstPaise: number;
@@ -39,6 +41,18 @@ type CartLine = {
 type PlacedOrder = {
   lines: { station: StationType; quantity: number; menuItem: { name: string } }[];
 };
+type MenuItemNow = {
+  id: string;
+  code: string;
+  name: string;
+  section: string;
+  station: StationType;
+  taxPercent: number;
+  unitPricePaise: number;
+  happyPricePaise: number | null;
+  happyHour: boolean;
+};
+type OutletMenu = { outlet: OutletOption; happyHour: boolean; items: MenuItemNow[] };
 
 const STATION_NAMES: Record<StationType, string> = {
   BAR: "Bar",
@@ -90,6 +104,86 @@ function Login({ onLogin }: { onLogin: (s: Session) => void }) {
   );
 }
 
+function AdminMenu({ token }: { token: string }) {
+  const [outlets, setOutlets] = useState<OutletOption[]>([]);
+  const [outletId, setOutletId] = useState("");
+  const [menu, setMenu] = useState<OutletMenu>();
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api<OutletOption[]>("/outlets", token)
+      .then((list) => {
+        setOutlets(list);
+        if (list.length > 0) setOutletId(list[0].id);
+      })
+      .catch((e) => setError(e.message));
+  }, [token]);
+
+  useEffect(() => {
+    if (!outletId) {
+      setMenu(undefined);
+      return;
+    }
+    setMenu(undefined);
+    api<OutletMenu>(`/outlets/${encodeURIComponent(outletId)}/menu`, token)
+      .then((m) => { setMenu(m); setError(""); })
+      .catch((e) => { setMenu(undefined); setError(e.message); });
+  }, [outletId, token]);
+
+  const sections = menu ? [...new Set(menu.items.map((i) => i.section))] : [];
+
+  return (
+    <>
+      <header className="topbar">
+        <p className="brand">TableTurn</p>
+        <h1>Menu</h1>
+      </header>
+      <h2 className="label">Outlet</h2>
+      {outlets.length > 0 && (
+        <select
+          className="outlet-select"
+          aria-label="Outlet"
+          value={outletId}
+          onChange={(e) => setOutletId(e.target.value)}
+        >
+          {outlets.map((o) => (
+            <option key={o.id} value={o.id}>{o.name}</option>
+          ))}
+        </select>
+      )}
+      {error && <p className="message error">Menu not loaded: {error}</p>}
+      {menu && menu.happyHour && (
+        <p className="hh-banner">Happy hour now: bar prices are lower until 6.59 pm IST.</p>
+      )}
+      {menu && menu.items.length === 0 && <p className="empty">Nothing on sale at this outlet now.</p>}
+      {menu && sections.map((section) => (
+        <section key={section} className="menu-section">
+          <h2 className="label">{section}</h2>
+          <ul className="menu-list">
+            {menu.items.filter((i) => i.section === section).map((i) => (
+              <li key={i.id} className="menu-row">
+                <div>
+                  <p className="line-name">
+                    {i.name}
+                    {i.happyHour && <span className="hh">Happy hour</span>}
+                  </p>
+                  <p className="line-meta">{STATION_NAMES[i.station]} · {i.taxPercent}% GST</p>
+                </div>
+                <div className="menu-price">
+                  <span className="line-total">{rs(i.unitPricePaise)}</span>
+                  {!i.happyHour && i.happyPricePaise !== null && (
+                    <span className="menu-hh">HH {rs(i.happyPricePaise)}</span>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </>
+  );
+}
+
 function Captain({ token }: { token: string }) {
   const [floor, setFloor] = useState<Floor>();
   const [placeId, setPlaceId] = useState("");
@@ -98,6 +192,9 @@ function Captain({ token }: { token: string }) {
   const [message, setMessage] = useState("");
   const [tab, setTab] = useState<OpenTab>();
   const [tabError, setTabError] = useState("");
+  const [destinationId, setDestinationId] = useState("");
+  const [moving, setMoving] = useState(false);
+  const [confirmJoin, setConfirmJoin] = useState<{ id: string; label: string } | null>(null);
 
   const loadTab = (place: string) =>
     api<OpenTab>(`/tabs/open?placeId=${encodeURIComponent(place)}`, token)
@@ -109,6 +206,14 @@ function Captain({ token }: { token: string }) {
     if (placeId) loadTab(placeId);
     else { setTab(undefined); setTabError(""); }
   }, [placeId, token]);
+  useEffect(() => {
+    if (!confirmJoin) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !moving) setConfirmJoin(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [confirmJoin, moving]);
 
   const pickPlace = (place: string) => {
     setPlaceId(place);
@@ -161,6 +266,34 @@ function Captain({ token }: { token: string }) {
       })
       .catch((e) => setMessage(`NOT SENT: ${e.message}`));
 
+  const runMoveOrJoin = (mode: "move" | "join", dest: { id: string; label: string }) => {
+    setMoving(true);
+    api(`/tabs/${mode}`, token, { fromPlaceId: placeId, toPlaceId: dest.id })
+      .then(() => {
+        setPlaceId(dest.id);
+        setDestinationId("");
+        setCart([]);
+        setRequestId(newRequestId());
+        setConfirmJoin(null);
+        setMessage(mode === "join" ? `Joined with the tab at ${dest.label}` : `Moved tab to ${dest.label}`);
+      })
+      .catch((e) => {
+        setConfirmJoin(null);
+        setMessage(`NOT DONE: ${e.message}`);
+      })
+      .finally(() => setMoving(false));
+  };
+
+  const chooseAction = (mode: "move" | "join") => {
+    const dest = floor?.places.find((p) => p.id === destinationId);
+    if (!dest) return;
+    if (mode === "join") {
+      setConfirmJoin(dest);
+      return;
+    }
+    runMoveOrJoin("move", dest);
+  };
+
   return (
     <>
       <header className="topbar">
@@ -212,7 +345,7 @@ function Captain({ token }: { token: string }) {
         )}
       </section>
       <button className="primary" disabled={!placeId || cart.length === 0} onClick={send}>Send order</button>
-      {message && <p className={`message${message.startsWith("NOT SENT") ? " error" : ""}`}>{message}</p>}
+      {message && <p className={`message${message.startsWith("NOT ") ? " error" : ""}`}>{message}</p>}
       {placeId && (
         <section className="tab-card">
           <header className="tab-head">
@@ -255,7 +388,74 @@ function Captain({ token }: { token: string }) {
               </dl>
             )}
           </div>
+          {tab?.tabId && (
+            <div className="tab-actions">
+              <h2 className="label">Move or join tab</h2>
+              <select
+                aria-label="Move tab to"
+                value={destinationId}
+                onChange={(e) => setDestinationId(e.target.value)}
+              >
+                <option value="">Choose a table or sunbed</option>
+                {floor?.places.filter((p) => p.id !== placeId).map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </select>
+              <div className="action-row">
+                <button
+                  type="button"
+                  className="secondary"
+                  disabled={!destinationId || moving}
+                  onClick={() => chooseAction("move")}
+                >
+                  Move tab
+                </button>
+                <button
+                  type="button"
+                  className="primary"
+                  disabled={!destinationId || moving}
+                  onClick={() => chooseAction("join")}
+                >
+                  Join open tab
+                </button>
+              </div>
+            </div>
+          )}
         </section>
+      )}
+      {confirmJoin && tab && (
+        <div
+          className="modal-backdrop"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget && !moving) setConfirmJoin(null);
+          }}
+        >
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="join-title">
+            <h2 className="modal-title" id="join-title">Join tabs?</h2>
+            <p>
+              All items from <strong>{tab.place.label}</strong> will move to the open tab at{" "}
+              <strong>{confirmJoin.label}</strong>. Order times, prices and tax stay the same.
+            </p>
+            <p className="modal-note">The tab at {tab.place.label} will close and keep its history.</p>
+            <div className="modal-actions">
+              <button
+                type="button"
+                className="secondary"
+                disabled={moving}
+                onClick={() => setConfirmJoin(null)}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={moving}
+                onClick={() => runMoveOrJoin("join", confirmJoin)}
+              >
+                {moving ? "Joining…" : "Join tabs"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );
@@ -302,6 +502,7 @@ function Station({ token, station }: { token: string; station: StationType | nul
 export default function App() {
   const [session, setSession] = useState<Session>();
   if (!session) return <Login onLogin={setSession} />;
+  if (session.role === "ADMIN") return <AdminMenu token={session.token} />;
   if (session.role === "STATION") return <Station token={session.token} station={session.station} />;
   return <Captain token={session.token} />;
 }
